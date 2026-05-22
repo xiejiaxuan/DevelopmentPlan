@@ -1,0 +1,4 @@
+interface:
+  display_name: "Lua Headless Tester"
+  short_description: "Validate Unity XLua code without launching Unity."
+  default_prompt: "Use $test-lua to run a headless Lua smoke test for my Unity XLua target."

@@ -1,0 +1,10 @@
+appkey.config.json
+.env
+node_modules/
+data/
+.idea/
+dev-runs/
+*.bak
+*.tmp
+__pycache__/
+*.pyc

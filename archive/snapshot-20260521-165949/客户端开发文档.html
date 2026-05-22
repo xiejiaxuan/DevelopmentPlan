@@ -1,0 +1,3419 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>客户端开发文档工作台</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --panel-soft: #f9fafb;
+      --line: #d9dee5;
+      --line-strong: #b9c2cf;
+      --text: #1d2733;
+      --muted: #657383;
+      --accent: #1f6feb;
+      --accent-soft: #eaf2ff;
+      --danger: #b42318;
+      --ok: #087443;
+      --warn: #a15c00;
+      --shadow: 0 8px 22px rgba(29, 39, 51, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+      font-size: 14px;
+      letter-spacing: 0;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      min-height: 32px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      border-color: var(--line-strong);
+      background: var(--panel-soft);
+    }
+
+    button.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: white;
+    }
+
+    button.danger {
+      color: var(--danger);
+      border-color: #efc4bf;
+    }
+
+    input,
+    textarea,
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: white;
+      color: var(--text);
+      padding: 8px 10px;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+      line-height: 1.65;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: 56px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 240px;
+      padding-right: 10px;
+      border-right: 1px solid var(--line);
+    }
+
+    .brand strong {
+      font-size: 16px;
+    }
+
+    .brand span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 280px minmax(420px, 1fr) 320px;
+      min-height: 0;
+    }
+
+    .sidebar,
+    .right-panel,
+    .main {
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .sidebar,
+    .right-panel {
+      background: var(--panel);
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--line);
+      padding: 14px;
+    }
+
+    .right-panel {
+      border-left: 1px solid var(--line);
+      padding: 14px;
+    }
+
+    .main {
+      padding: 18px;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .panel-title h2,
+    .panel-title h3 {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .feature-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .feature-item {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      text-align: left;
+      padding: 10px;
+      border-radius: 6px;
+      background: var(--panel);
+    }
+
+    .feature-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .feature-item small {
+      color: var(--muted);
+      grid-column: 1 / -1;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      min-height: 22px;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+    }
+
+    .doc-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .doc-header {
+      padding: 18px;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      gap: 12px;
+    }
+
+    .doc-header h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.25;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 10px;
+    }
+
+    .meta-box {
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .meta-box label {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .feature-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--line);
+      padding: 0 18px;
+      background: var(--panel);
+    }
+
+    .feature-tab {
+      border: 0;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      padding: 10px 8px 9px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-size: 13px;
+    }
+
+    .feature-tab:hover {
+      color: #253140;
+      background: var(--panel-soft);
+    }
+
+    .feature-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: transparent;
+      font-weight: 700;
+    }
+
+    .field-block {
+      border-bottom: 1px solid var(--line);
+      padding: 16px 18px;
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .field-header h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .field-content {
+      line-height: 1.7;
+      white-space: pre-wrap;
+      color: #253140;
+    }
+
+    .empty {
+      color: var(--muted);
+    }
+
+    .list-content {
+      margin: 0;
+      padding-left: 20px;
+      line-height: 1.7;
+    }
+
+    .detail-section {
+      display: grid;
+      gap: 12px;
+    }
+
+    .detail-group {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: var(--panel-soft);
+    }
+
+    .detail-group h4 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: #253140;
+    }
+
+    .detail-group p {
+      margin: 0;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+
+    .detail-group .kv {
+      grid-template-columns: 90px 1fr;
+    }
+
+    .detail-link {
+      color: var(--accent);
+      text-decoration: none;
+      word-break: break-all;
+    }
+
+    .detail-link:hover {
+      text-decoration: underline;
+    }
+
+    .edit-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .side-section {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: var(--panel);
+    }
+
+    .side-section h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+    }
+
+    .kv {
+      display: grid;
+      grid-template-columns: 78px 1fr;
+      gap: 8px;
+      margin: 8px 0;
+      line-height: 1.5;
+    }
+
+    .kv span:first-child {
+      color: var(--muted);
+    }
+
+    .notice {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--panel-soft);
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .planning-box {
+      display: grid;
+      gap: 8px;
+    }
+
+    .planning-box textarea {
+      min-height: 180px;
+    }
+
+    .inline-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .workflow-steps {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .workflow-step {
+      display: grid;
+      grid-template-columns: 26px 1fr;
+      gap: 8px;
+      align-items: start;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--panel-soft);
+    }
+
+    .workflow-step.done {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: #f0fdf4;
+    }
+
+    .step-index {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: #d8e0ea;
+      color: #253140;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .workflow-step.done .step-index {
+      background: var(--ok);
+      color: white;
+    }
+
+    .step-body {
+      display: grid;
+      gap: 6px;
+    }
+
+    .step-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .step-state {
+      color: var(--muted);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    .workflow-step.done .step-state {
+      color: var(--ok);
+    }
+
+    .step-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .subtask-progress {
+      display: grid;
+      gap: 4px;
+    }
+
+    .subtask-progress-item {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      gap: 8px;
+      position: relative;
+      padding-bottom: 6px;
+      min-height: 28px;
+    }
+
+    .subtask-progress-item:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 14px;
+      bottom: -8px;
+      width: 2px;
+      background: var(--line);
+    }
+
+    .subtask-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-top: 7px;
+      background: #cbd5e1;
+      border: 2px solid var(--panel);
+      z-index: 1;
+    }
+
+    .subtask-progress-item.done .subtask-dot {
+      background: var(--ok);
+    }
+
+    .subtask-progress-item.current .subtask-dot {
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .subtask-progress-item.blocked .subtask-dot {
+      background: var(--danger);
+    }
+
+    .subtask-main {
+      display: block;
+      min-width: 0;
+    }
+
+    .subtask-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 26px;
+      line-height: 1.3;
+    }
+
+    .subtask-line strong {
+      font-size: 13px;
+      color: #253140;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .subtask-status {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .subtask-progress-item.done .subtask-status {
+      color: var(--ok);
+    }
+
+    .subtask-objective {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .subtask-actions {
+      display: flex;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+
+    .subtask-main > .subtask-actions {
+      display: none;
+    }
+
+    .subtask-line .subtask-actions {
+      display: flex;
+    }
+
+    .subtask-actions button {
+      padding: 4px 7px;
+      font-size: 12px;
+    }
+
+    .status-text {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+      min-height: 18px;
+    }
+
+    .status-text.error {
+      color: var(--danger);
+    }
+
+    .status-text.ok {
+      color: var(--ok);
+    }
+
+    .task-queue {
+      display: grid;
+      gap: 6px;
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    .queue-item {
+      width: 100%;
+      text-align: left;
+      display: grid;
+      gap: 4px;
+      padding: 8px;
+      border-radius: 6px;
+    }
+
+    .queue-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .queue-item small {
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 240px minmax(360px, 1fr);
+      }
+
+      .right-panel {
+        display: none;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+
+      .toolbar,
+      .toolbar-actions {
+        align-items: stretch;
+      }
+
+      .toolbar {
+        flex-direction: column;
+      }
+
+      .brand {
+        width: 100%;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 8px;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+        max-height: 260px;
+      }
+
+      .main {
+        padding: 12px;
+      }
+
+      .meta-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="toolbar">
+      <div class="brand">
+        <strong id="brandName">客户端开发文</strong>
+        <span id="brandVersion">v1.0.0</span>
+      </div>
+      <div class="toolbar-actions">
+        <button type="button" id="btnAddFeature">新增模块</button>
+        <button type="button" id="btnAiPrioritize">AI评估优先</button>
+        <button type="button" id="btnEditProject">项目设置</button>
+        <button type="button" id="btnSave" class="primary">保存</button>
+        <button type="button" id="btnExportHtml">导出完整 HTML</button>
+        <button type="button" id="btnExportJson">导出 JSON</button>
+        <button type="button" id="btnImportJson">导入 JSON</button>
+        <button type="button" id="btnMergeRunbookHtml">融合HTML</button>
+        <button type="button" id="btnCleanupWrongMerge" class="danger">清理错误融合</button>
+        <button type="button" id="btnExportMarkdown">导出 Markdown</button>
+        <button type="button" id="btnReset" class="danger">重置示例</button>
+        <input class="file-input" id="jsonFileInput" type="file" accept="application/json,.json">
+        <input class="file-input" id="runbookHtmlInput" type="file" accept=".html,text/html">
+        <input class="file-input" id="planningFileInput" type="file" accept=".txt,.md,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar">
+        <div class="panel-title">
+          <h2>功能模块</h2>
+          <span class="status-pill" id="featureCount">0</span>
+        </div>
+        <input id="featureSearch" type="search" placeholder="搜索模块">
+        <div class="feature-list" id="featureList"></div>
+      </aside>
+
+      <main class="main">
+        <section class="doc-card" id="docView"></section>
+      </main>
+
+      <aside class="right-panel">
+        <div class="side-section">
+          <h3>策划文档导入AI 拆分</h3>
+          <div class="planning-box">
+            <div class="inline-actions">
+              <button type="button" id="btnImportPlanning">导入策划原文</button>
+              <button type="button" id="btnClearPlanning">清空</button>
+            </div>
+            <textarea id="planningSourceText" placeholder="导入或粘贴完整策划原文，然后点击 AI 拆分模块"></textarea>
+            <select id="aiMergeMode">
+              <option value="append">追加为新模块</option>
+              <option value="replace">替换现有模块</option>
+            </select>
+            <button type="button" class="primary" id="btnAiSplitPlanning">DeepSeek 拆分并填充模</button>
+            <div class="status-text" id="aiStatus">支持导入 .txt / .md / .docx。使AI 拆分前需要启动本Node 服务</div>
+          </div>
+        </div>
+        <div class="side-section">
+          <h3>当前模块</h3>
+          <div id="currentSummary"></div>
+          <div class="workflow-steps" id="moduleWorkflow">
+            <div class="workflow-step" data-workflow-step="plan">
+              <div class="step-index">1</div>
+              <div class="step-body">
+                <div class="step-title"><span>生成开发计</span><span class="step-state" data-step-state="plan">未完</span></div>
+                <div class="step-actions"><button type="button" id="btnGenerateDevPlan">生成开发计</button></div>
+              </div>
+            </div>
+            <div class="workflow-step" data-workflow-step="detail">
+              <div class="step-index">2</div>
+              <div class="step-body">
+                <div class="step-title"><span>细粒度分</span><span class="step-state" data-step-state="detail">未完</span></div>
+                <div class="step-actions"><button type="button" id="btnDetailAnalysis">细粒度分</button></div>
+              </div>
+            </div>
+            <div class="workflow-step" data-workflow-step="confirm">
+              <div class="step-index">3</div>
+              <div class="step-body">
+                <div class="step-title"><span>确认子任</span><span class="step-state" data-step-state="confirm">未完</span></div>
+                <div class="step-actions"><button type="button" id="btnConfirmSubtasks">确认子任</button></div>
+              </div>
+            </div>
+            <div class="workflow-step" data-workflow-step="execute">
+              <div class="step-index">4</div>
+              <div class="step-body">
+                <div class="step-title"><span>执行开发包</span><span class="step-state" data-step-state="execute">队列中执</span></div>
+                <div class="step-actions"><button type="button" id="btnExecuteCurrentPackage">执行当前开发包</button></div>
+                <div class="step-actions"><button type="button" id="btnCompleteCurrentSubtask">完成当前子任</button></div>
+              </div>
+            </div>
+            <div class="workflow-step" data-workflow-step="check">
+              <div class="step-index">5</div>
+              <div class="step-body">
+                <div class="step-title"><span>检查与验收</span><span class="step-state" data-step-state="check">未完</span></div>
+                <div class="step-actions">
+                  <button type="button" id="btnRunCurrentChecker">启动检</button>
+                  <button type="button" id="btnAcceptDevTask">验收通过</button>
+                  <button type="button" id="btnRejectDevTask">退回修</button>
+                </div>
+              </div>
+            </div>
+            <div class="workflow-step" data-workflow-step="aux">
+              <div class="step-index">+</div>
+              <div class="step-body">
+                <div class="step-title"><span>辅助操作</span><span class="step-state">可</span></div>
+                <div class="step-actions">
+                  <button type="button" id="btnCopyModuleMarkdown">复制模块MD</button>
+                  <button type="button" id="btnStartClaudeDevelopment">Claude开</button>
+                  <button type="button" id="btnStartDevelopment">旧版草案开</button>
+                  <button type="button" class="primary" id="btnApplyDevTask">应用变更</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="status-text" id="devPlanStatus">基于当前模块、Lua 规则和项目候选文件生成</div>
+          <div class="notice" id="devTaskPreview" style="margin-top: 10px;">尚未生成开发变更草案</div>
+        </div>
+        <div class="side-section">
+          <div class="panel-title">
+            <h3>开发任务队</h3>
+            <button type="button" id="btnRefreshDevQueue">刷新</button>
+          </div>
+          <div class="task-queue" id="devTaskQueue"></div>
+          <div class="inline-actions" style="margin-top: 10px;">
+            <button type="button" class="primary" id="btnApplySelectedDevTask">应用选中任务</button>
+            <button type="button" id="btnOpenClaudeSelectedTask">打开Claude窗口</button>
+            <button type="button" id="btnExecuteSelectedPackage">执行开发包</button>
+            <button type="button" id="btnRunSelectedChecker">启动检</button>
+            <button type="button" id="btnAcceptSelectedDevTask">验收选中</button>
+            <button type="button" id="btnRejectSelectedDevTask">退回选中</button>
+          </div>
+          <div class="status-text" id="devQueueStatus">队列显示当前 Node 服务内存中的开发任务</div>
+        </div>
+        <div class="side-section">
+          <h3>第一阶段能力</h3>
+          <div class="notice">当前版本支持结构化模块、块级编辑、localStorage 自动保存、JSON 导入导出Markdown 导出。评论、AI Patch、任务、测试用例将在后续阶段接入同一份结构化数据</div>
+        </div>
+        <div class="side-section">
+          <h3>数据策略</h3>
+          <div class="notice">文档内容保存在内嵌结构和浏览localStorage 中。导JSON 后可作为长期存档，也可重新导入到本工具</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "client_dev_doc_workspace_v1";
+    const AI_TASK_KEY = "client_dev_doc_pending_ai_task_v1";
+
+    const FIELD_DEFS = [
+      { key: "sourceDesignText", label: "策划原文", type: "text" },
+      { key: "clientSummary", label: "客户端开发理", type: "text" },
+      { key: "uiBehavior", label: "UI表现与交互流", type: "text" },
+      { key: "clientLogic", label: "客户端逻辑说明", type: "text" },
+      { key: "dataRequirements", label: "本地数据、配置表、缓存需", type: "text" },
+      { key: "protocolRequirements", label: "网络协议需", type: "text" },
+      { key: "edgeCases", label: "异常情况", type: "list" },
+      { key: "acceptanceCriteria", label: "验收标准", type: "list" },
+      { key: "developmentPlan", label: "AI开发计", type: "text" }
+    ];
+
+    const FEATURE_TABS = [
+      { key: "basic", label: "基础信息" },
+      { key: "source", label: "策划原文" },
+      { key: "client", label: "客户端设计" },
+      { key: "plan", label: "开发计划" },
+      { key: "detail", label: "细粒度分析" },
+      { key: "task", label: "开发任务" }
+    ];
+
+    const STATUS_LABELS = {
+      not_started: "未开",
+      in_design: "需求整理中",
+      ready_for_dev: "可开",
+      in_progress: "开发中",
+      blocked: "阻塞",
+      dev_done: "开发完",
+      testing: "测试",
+      done: "已完",
+      deprecated: "废弃"
+    };
+
+    const defaultDocData = {
+      meta: {
+        projectName: "XXX游戏",
+        docType: "客户端开发文",
+        version: "1.0.0",
+        updatedAt: new Date().toISOString().slice(0, 10),
+        planningSourceText: ""
+      },
+      features: [
+        {
+          id: "feature_login_001",
+          title: "登录系统",
+          sourceDesignText: "玩家输入账号密码后登录游戏，登录成功后进入角色选择界面",
+          clientSummary: "客户端需要完成账号输入校验、登录请求发送、登录中状态表现、成功跳转和失败提示",
+          uiBehavior: "登录界面包含账号输入框、密码输入框、登录按钮和错误提示区域。点击登录后按钮进入不可重复点击状态，并显示请求中反馈",
+          clientLogic: "点击登录按钮后，客户端先校验账号和密码是否为空，再调用登录协议。登录成功后缓存登录态并进入角色选择；失败时根据错误码显示提示；超时后恢复按钮可点击状态",
+          dataRequirements: "需要本地缓存最近登录账号、登录token、服务器列表选择结果。配置表需要提供错误码到本地化提示文本的映射",
+          protocolRequirements: "需要登录请求、登录响应、错误码、超时处理和服务器维护状态字段",
+          edgeCases: ["账号为空", "密码为空", "密码错误", "网络超时", "重复点击登录按钮", "服务器维护中"],
+          acceptanceCriteria: ["输入合法账号密码后可以正常进入角色选择界面", "登录中按钮不可重复点", "网络异常时显示重试提", "服务器维护时显示维护提示"],
+          developmentPlan: "",
+          status: "in_progress",
+          progress: 40,
+          owner: "客户",
+          priority: "P1",
+          priorityReason: "",
+          relatedTasks: [],
+          relatedTestCases: [],
+          detailAnalysis: null,
+          developmentTask: null
+        }
+      ],
+      comments: [],
+      tasks: [],
+      testCases: [],
+      aiLogs: [],
+      versions: []
+    };
+
+    const DocStore = {
+      data: cloneData(defaultDocData),
+
+      load() {
+        if (window.__CLIENT_DEV_DOC_EXPORT_DATA__) {
+          this.data = this.normalize(window.__CLIENT_DEV_DOC_EXPORT_DATA__);
+          this.save("加载内嵌导出数据");
+          return;
+        }
+
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          this.data = cloneData(defaultDocData);
+          this.save("初始化示例数");
+          return;
+        }
+
+        try {
+          this.data = this.normalize(JSON.parse(raw));
+        } catch (error) {
+          console.error(error);
+          this.data = cloneData(defaultDocData);
+        }
+      },
+
+      normalize(input) {
+        const data = {
+          meta: { ...defaultDocData.meta, ...(input.meta || {}) },
+          features: Array.isArray(input.features) ? input.features : [],
+          comments: Array.isArray(input.comments) ? input.comments : [],
+          tasks: Array.isArray(input.tasks) ? input.tasks : [],
+          testCases: Array.isArray(input.testCases) ? input.testCases : [],
+          aiLogs: Array.isArray(input.aiLogs) ? input.aiLogs : [],
+          versions: Array.isArray(input.versions) ? input.versions : []
+        };
+
+        data.features = data.features.map((feature, index) => ({
+          id: feature.id || `feature_${Date.now()}_${index}`,
+          title: feature.title || "未命名模",
+          sourceDesignText: feature.sourceDesignText || "",
+          clientSummary: feature.clientSummary || "",
+          uiBehavior: feature.uiBehavior || "",
+          clientLogic: feature.clientLogic || "",
+          dataRequirements: feature.dataRequirements || "",
+          protocolRequirements: feature.protocolRequirements || "",
+          edgeCases: Array.isArray(feature.edgeCases) ? feature.edgeCases : [],
+          acceptanceCriteria: Array.isArray(feature.acceptanceCriteria) ? feature.acceptanceCriteria : [],
+          developmentPlan: feature.developmentPlan || "",
+          detailAnalysis: feature.detailAnalysis || null,
+          status: feature.status || "not_started",
+          progress: Number.isFinite(Number(feature.progress)) ? Number(feature.progress) : 0,
+          owner: feature.owner || "",
+          priority: feature.priority || "P2",
+          priorityReason: feature.priorityReason || "",
+          relatedTasks: Array.isArray(feature.relatedTasks) ? feature.relatedTasks : [],
+          relatedTestCases: Array.isArray(feature.relatedTestCases) ? feature.relatedTestCases : [],
+          developmentTask: feature.developmentTask || null
+        }));
+
+        if (data.features.length === 0) {
+          data.features.push(cloneData(defaultDocData.features[0]));
+        }
+
+        return data;
+      },
+
+      save(action) {
+        this.data.meta.updatedAt = new Date().toISOString().slice(0, 10);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+        if (action) {
+          console.info(action);
+        }
+      },
+
+      exportJson() {
+        downloadFile("Client_Dev_Doc.json", JSON.stringify(this.data, null, 2), "application/json;charset=utf-8");
+      },
+
+      async importPlanningDoc(file) {
+        if (file.name.toLowerCase().endsWith(".docx")) {
+          await this.importDocxPlanningDoc(file);
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          this.data.meta.planningSourceText = String(reader.result || "");
+          this.save("导入策划原文");
+          Renderer.renderAll();
+          setStatus(`已导入策划原文：${file.name}`, "ok");
+        };
+        reader.readAsText(file, "utf-8");
+      },
+
+      async importDocxPlanningDoc(file) {
+        const maxSize = 20 * 1024 * 1024;
+        if (file.size > maxSize) {
+          setStatus("docx 文件超过 20MB，请先拆分文档或导出txt/md", "error");
+          return;
+        }
+
+          setStatus(`docx imported: ${file.name}`, "ok");
+        try {
+          const buffer = await file.arrayBuffer();
+          setStatus(`docx imported: ${file.name}`, "ok");
+
+          const controller = new AbortController();
+          const timeoutId = window.setTimeout(() => controller.abort(), 180_000);
+          const response = await fetch("http://localhost:3000/import/docx", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              "X-File-Name": encodeURIComponent(file.name)
+            },
+            body: buffer,
+            signal: controller.signal
+          });
+          window.clearTimeout(timeoutId);
+
+          const payload = await response.json();
+          if (!response.ok) {
+            throw new Error(payload.error || "docx 解析失败");
+          }
+
+          this.data.meta.planningSourceText = payload.text || "";
+          this.save("导入 docx 策划原文");
+          Renderer.renderAll();
+          setStatus(`docx imported: ${file.name}`, "ok");
+        } catch (error) {
+          console.error(error);
+          const message = error.name === "AbortError"
+            ? "docx parse timeout. Please split the document or export txt/md first."
+            : `${error.message || "docx 导入失败"} 请确认已通过 bat 启动本地服务。`;
+          setStatus(message, "error");
+        }
+      },
+
+      importJson(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            this.data = this.normalize(JSON.parse(reader.result));
+            this.save("导入 JSON");
+            App.selectedFeatureId = this.data.features[0]?.id || "";
+            Renderer.renderAll();
+          } catch (error) {
+            alert("JSON 解析失败，请检查文件格式");
+            console.error(error);
+          }
+        };
+        reader.readAsText(file, "utf-8");
+      },
+
+      mergeJson(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const incoming = this.normalize(JSON.parse(reader.result));
+            const before = this.data.features.length;
+            this.mergeData(incoming);
+            this.save("融合 JSON");
+            Renderer.renderAll();
+            alert(`融合完成：当${this.data.features.length} 个模块，新增 ${Math.max(0, this.data.features.length - before)} 个模块。`);
+          } catch (error) {
+            alert("JSON 融合失败，请检查文件格式");
+            console.error(error);
+          }
+        };
+        reader.readAsText(file, "utf-8");
+      },
+
+      mergeData(incoming) {
+        const existingById = new Map(this.data.features.map((feature) => [feature.id, feature]));
+        const existingByTitle = new Map(this.data.features.map((feature) => [normalizeFeatureTitle(feature.title), feature]));
+
+        incoming.features.forEach((feature) => {
+          const existing = existingById.get(feature.id) || existingByTitle.get(normalizeFeatureTitle(feature.title));
+          if (existing) {
+            mergeFeatureData(existing, feature);
+          } else {
+            this.data.features.push(feature);
+          }
+        });
+
+        this.data.comments = mergeRecordsById(this.data.comments, incoming.comments);
+        this.data.tasks = mergeRecordsById(this.data.tasks, incoming.tasks);
+        this.data.testCases = mergeRecordsById(this.data.testCases, incoming.testCases);
+        this.data.aiLogs = mergeRecordsById(this.data.aiLogs, incoming.aiLogs);
+        this.data.versions = mergeRecordsById(this.data.versions, incoming.versions);
+      },
+
+      cleanupWrongVoidspaceMerge() {
+        const wrongIds = new Set(
+          this.data.features
+            .filter((feature) => /^feature_void_space_m\d+$/i.test(feature.id || ""))
+            .map((feature) => feature.id)
+        );
+
+        if (wrongIds.size === 0) {
+          alert("没有找到需要清理的错误融合模块");
+          return;
+        }
+
+        const message = `将删${wrongIds.size} 个错误追加的旧拆解模块。\n\n匹配规则：feature_void_space_mXX\n\n确定继续？`;
+        if (!confirm(message)) return;
+
+        this.data.features = this.data.features.filter((feature) => !wrongIds.has(feature.id));
+        this.data.comments = this.data.comments.filter((item) => !wrongIds.has(item.targetId) && !wrongIds.has(item.featureId));
+        this.data.tasks = this.data.tasks.filter((item) => !wrongIds.has(item.featureId));
+        this.data.testCases = this.data.testCases.filter((item) => !wrongIds.has(item.featureId));
+        this.data.aiLogs = this.data.aiLogs.filter((item) => item.action !== "merge_voidspace_runbook_20260518");
+        this.data.features.forEach((feature) => {
+          feature.relatedTasks = (feature.relatedTasks || []).filter((taskId) => this.data.tasks.some((task) => task.id === taskId));
+          feature.relatedTestCases = (feature.relatedTestCases || []).filter((testId) => this.data.testCases.some((testCase) => testCase.id === testId));
+        });
+
+        if (!this.data.features.some((feature) => feature.id === App.selectedFeatureId)) {
+          App.selectedFeatureId = this.data.features[0]?.id || "";
+        }
+
+        this.save("清理错误融合模块");
+        Renderer.renderAll();
+        alert(`已清${wrongIds.size} 个错误融合模块。现在可以使用“融合旧 HTML”重新语义融合。`);
+      },
+
+      async mergeRunbookHtml(file) {
+        setStatus(`正在融合HTML{file.name}`);
+        try {
+          const runbookHtml = await file.text();
+          const response = await fetch("http://localhost:3000/merge/runbook-html", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              currentDoc: this.data,
+              runbookHtml
+            })
+          });
+          const payload = await response.json();
+          if (!response.ok) {
+            throw new Error(payload.error || "融合HTML 失败");
+          }
+
+          this.data = this.normalize(payload.mergedDoc);
+          this.save("语义融合HTML");
+          Renderer.renderAll();
+          const report = payload.report || {};
+          setStatus(`融合完成：匹配合${report.mergedCount || 0} 个，新增 ${report.appendedCount || 0} 个。`, "ok");
+          alert(`融合完成。\n匹配合并{report.mergedCount || 0}\n新增模块{report.appendedCount || 0}`);
+        } catch (error) {
+          console.error(error);
+          setStatus(error.message || "融合HTML 失败", "error");
+        }
+      }
+    };
+
+    const Renderer = {
+      renderAll() {
+        this.renderBrand();
+        this.renderSidebar();
+        this.renderFeature();
+        this.renderRightPanel();
+        this.renderModuleWorkflow();
+        this.renderPlanningSource();
+        this.renderDevTaskPreview();
+        DevQueue.render();
+      },
+
+      renderBrand() {
+        document.getElementById("brandName").textContent = DocStore.data.meta.docType || "客户端开发文";
+        document.getElementById("brandVersion").textContent = `v${DocStore.data.meta.version || "1.0.0"}`;
+      },
+
+      renderSidebar() {
+        const list = document.getElementById("featureList");
+        const keyword = document.getElementById("featureSearch").value.trim().toLowerCase();
+        const features = DocStore.data.features
+          .filter((feature) => {
+            return !keyword || `${feature.title} ${feature.id}`.toLowerCase().includes(keyword);
+          })
+          .sort(compareFeaturePriority);
+
+        document.getElementById("featureCount").textContent = String(DocStore.data.features.length);
+        list.innerHTML = "";
+
+        features.forEach((feature) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `feature-item${feature.id === App.selectedFeatureId ? " active" : ""}`;
+          button.dataset.featureId = feature.id;
+          button.innerHTML = `
+            <strong>${escapeHtml(feature.title)}</strong>
+            <span class="status-pill">${escapeHtml(STATUS_LABELS[feature.status] || feature.status)}</span>
+            <small>${escapeHtml(feature.priority || "P2")} · ${escapeHtml(feature.id)}</small>
+          `;
+          button.addEventListener("click", () => {
+            App.selectedFeatureId = feature.id;
+            Renderer.renderAll();
+          });
+          list.appendChild(button);
+        });
+      },
+
+      renderFeature() {
+        const view = document.getElementById("docView");
+        const feature = App.currentFeature();
+        if (!feature) {
+          view.innerHTML = `<div class="field-block empty">没有可展示的功能模块</div>`;
+          return;
+        }
+
+        view.innerHTML = `
+          <div class="doc-header">
+            <h1>${escapeHtml(feature.title)}</h1>
+            <div class="meta-grid">
+              ${this.renderMetaBox("模块 ID", feature.id)}
+              ${this.renderMetaBox("状", STATUS_LABELS[feature.status] || feature.status)}
+              ${this.renderMetaBox("优先", feature.priority)}
+              ${this.renderMetaBox("负责", feature.owner || "未设")}
+            </div>
+          </div>
+          ${this.renderFeatureTabs()}
+          ${this.renderActiveFeatureTab(feature)}
+        `;
+
+        Editor.bindFeatureEvents();
+      },
+
+      renderFeatureTabs() {
+        return `
+          <div class="feature-tabs" role="tablist">
+            ${FEATURE_TABS.map((tab) => `
+              <button type="button" class="feature-tab${App.activeFeatureTab === tab.key ? " active" : ""}" data-feature-tab="${tab.key}" role="tab" aria-selected="${App.activeFeatureTab === tab.key ? "true" : "false"}">${escapeHtml(tab.label)}</button>
+            `).join("")}
+          </div>
+        `;
+      },
+
+      renderActiveFeatureTab(feature) {
+        if (!FEATURE_TABS.some((tab) => tab.key === App.activeFeatureTab)) {
+          App.activeFeatureTab = "basic";
+        }
+
+        if (App.activeFeatureTab === "basic") {
+          return this.renderTitleEditor(feature);
+        }
+        if (App.activeFeatureTab === "source") {
+          return this.renderField(feature, FIELD_DEFS.find((field) => field.key === "sourceDesignText"));
+        }
+        if (App.activeFeatureTab === "client") {
+          return ["clientSummary", "uiBehavior", "clientLogic", "dataRequirements", "protocolRequirements", "edgeCases", "acceptanceCriteria"]
+            .map((key) => this.renderField(feature, FIELD_DEFS.find((field) => field.key === key)))
+            .join("");
+        }
+        if (App.activeFeatureTab === "plan") {
+          return this.renderField(feature, FIELD_DEFS.find((field) => field.key === "developmentPlan"));
+        }
+        if (App.activeFeatureTab === "detail") {
+          return this.renderDetailAnalysis(feature.detailAnalysis);
+        }
+        if (App.activeFeatureTab === "task") {
+          return this.renderDevelopmentTask(feature.developmentTask);
+        }
+        return this.renderTitleEditor(feature);
+      },
+
+      renderMetaBox(label, value) {
+        return `<div class="meta-box"><label>${escapeHtml(label)}</label><strong>${escapeHtml(String(value || ""))}</strong></div>`;
+      },
+
+      renderTitleEditor(feature) {
+        return `
+          <div class="field-block">
+            <div class="field-header">
+              <h3>模块基础信息</h3>
+              <div class="inline-actions">
+                <button type="button" data-action="edit-meta">编辑</button>
+                <button type="button" class="danger" data-action="delete-feature">删除模块</button>
+              </div>
+            </div>
+            <div class="field-content">
+              <div class="kv"><span>标题</span><strong>${escapeHtml(feature.title)}</strong></div>
+              <div class="kv"><span>状</span><span>${escapeHtml(STATUS_LABELS[feature.status] || feature.status)}</span></div>
+              <div class="kv"><span>进度</span><span>${escapeHtml(String(feature.progress))}%</span></div>
+              <div class="kv"><span>负责</span><span>${escapeHtml(feature.owner || "未设")}</span></div>
+              <div class="kv"><span>优先</span><span>${escapeHtml(feature.priority)}</span></div>
+              <div class="kv"><span>原因</span><span>${escapeHtml(feature.priorityReason || "未评")}</span></div>
+            </div>
+          </div>
+        `;
+      },
+
+      renderField(feature, field) {
+        return `
+          <div class="field-block" data-field-block="${field.key}">
+            <div class="field-header">
+              <h3>${escapeHtml(field.label)}</h3>
+              <button type="button" data-action="edit-field" data-field="${field.key}">编辑</button>
+            </div>
+            ${this.renderFieldContent(feature[field.key], field.type)}
+          </div>
+        `;
+      },
+
+      renderFieldContent(value, type) {
+        if (type === "list") {
+          const items = Array.isArray(value) ? value : [];
+          if (items.length === 0) {
+            return `<div class="field-content empty">暂无内容</div>`;
+          }
+          return `<ul class="list-content">${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
+        }
+
+        return `<div class="field-content${value ? "" : " empty"}">${escapeHtml(value || "暂无内容")}</div>`;
+      },
+
+      renderDetailAnalysis(detail) {
+        if (!detail) {
+          return `
+            <div class="field-block">
+              <div class="field-header"><h3>细粒度分</h3></div>
+              <div class="field-content empty">暂无内容</div>
+            </div>
+          `;
+        }
+
+        const sourceTrace = Array.isArray(detail.sourceTrace) ? detail.sourceTrace : [];
+        const implementationSlices = Array.isArray(detail.implementationSlices) ? detail.implementationSlices : [];
+        const impactScope = Array.isArray(detail.impactScope) ? detail.impactScope : [];
+        const questions = Array.isArray(detail.confirmationQuestions) ? detail.confirmationQuestions : [];
+        const subtasks = Array.isArray(detail.candidateSubtasks) ? detail.candidateSubtasks : [];
+        const reportLink = detail.reportUrl
+          ? `<div class="kv"><span>报告</span><span><a class="detail-link" href="${escapeHtml(detail.reportUrl)}" target="_blank" rel="noopener">${escapeHtml(detail.reportUrl)}</a></span></div>`
+          : "";
+
+        return `
+          <div class="field-block">
+            <div class="field-header"><h3>细粒度分</h3></div>
+            <div class="detail-section">
+              <div class="detail-group">
+                <h4>摘要</h4>
+                ${reportLink}
+                <p class="${detail.summary ? "" : "empty"}">${escapeHtml(detail.summary || "暂无摘要")}</p>
+              </div>
+              <div class="detail-group">
+                <h4>目标实现</h4>
+                <p class="${detail.targetImplementation ? "" : "empty"}">${escapeHtml(detail.targetImplementation || "暂无内容")}</p>
+              </div>
+              <div class="detail-group">
+                <h4>来源追踪</h4>
+                ${sourceTrace.length ? `<ul class="list-content">${sourceTrace.map((item) => `<li><strong>${escapeHtml(item.source || "")}</strong>${item.evidence ? `{escapeHtml(item.evidence)}` : ""}</li>`).join("")}</ul>` : `<div class="empty">暂无内容</div>`}
+              </div>
+              <div class="detail-group">
+                <h4>当前进度</h4>
+                ${this.renderDetailList(detail.currentProgress)}
+              </div>
+              <div class="detail-group">
+                <h4>差距检</h4>
+                ${this.renderDetailList(detail.gapCheck)}
+              </div>
+              <div class="detail-group">
+                <h4>实现方案</h4>
+                <p class="${detail.implementationPlan ? "" : "empty"}">${escapeHtml(detail.implementationPlan || "暂无内容")}</p>
+              </div>
+              <div class="detail-group">
+                <h4>实现切片</h4>
+                ${implementationSlices.length ? implementationSlices.map((item, index) => `
+                  <div class="kv"><span>切片 ${index + 1}</span><strong>${escapeHtml(item.name || "")}</strong></div>
+                  ${item.goal ? `<p>${escapeHtml(item.goal)}</p>` : ""}
+                  ${this.renderLabeledList("文件", item.files)}
+                  ${this.renderLabeledList("依赖", item.dependencies)}
+                  ${this.renderLabeledList("完成条件", item.doneWhen)}
+                `).join("") : `<div class="empty">暂无内容</div>`}
+              </div>
+              <div class="detail-group">
+                <h4>影响范围</h4>
+                ${impactScope.length ? `<ul class="list-content">${impactScope.map((item) => `<li><strong>${escapeHtml(item.file || "")}</strong>${item.reason ? `{escapeHtml(item.reason)}` : ""}</li>`).join("")}</ul>` : `<div class="empty">暂无内容</div>`}
+              </div>
+              <div class="detail-group">
+                <h4>待确认点</h4>
+                ${questions.length ? questions.map((item) => `
+                  <div class="kv"><span>${escapeHtml(item.id || "")}</span><strong>${escapeHtml(item.question || "")}</strong></div>
+                  ${item.impact ? `<p>影响{escapeHtml(item.impact)}</p>` : ""}
+                  ${item.recommended ? `<p>建议{escapeHtml(item.recommended)}</p>` : ""}
+                  ${item.confirmedAnswer ? `<div class="kv"><span>当前确认</span><span>${escapeHtml(item.confirmedAnswer)}</span></div>` : `<div class="kv"><span>当前确认</span><span class="empty">未填写，确认子任务时会采用推荐方</span></div>`}
+                  <textarea data-confirm-question="${escapeHtml(item.id || "")}" placeholder="填写确认结论；留空时确认子任务会采用推荐方案">${escapeHtml(item.confirmedAnswer || "")}</textarea>
+                  <div class="edit-actions">
+                    <button type="button" data-action="use-recommended-answer" data-question-id="${escapeHtml(item.id || "")}">采用推荐方案</button>
+                    <button type="button" class="primary" data-action="save-confirm-answer" data-question-id="${escapeHtml(item.id || "")}">保存确认</button>
+                  </div>
+                `).join("") : `<div class="empty">暂无内容</div>`}
+              </div>
+              <div class="detail-group">
+                <h4>候subTask</h4>
+                ${subtasks.length ? subtasks.map((item, index) => `
+                  <div class="kv"><span>${escapeHtml(item.id || `subtask-${index + 1}`)}</span><strong>${escapeHtml(item.title || "")}</strong></div>
+                  ${item.objective ? `<p>${escapeHtml(item.objective)}</p>` : ""}
+                  ${this.renderLabeledList("约束", item.constraints)}
+                  ${this.renderLabeledList("验收", item.acceptance)}
+                  ${this.renderLabeledList("文件", item.files)}
+                `).join("") : `<div class="empty">暂无内容</div>`}
+              </div>
+              <div class="detail-group">
+                <h4>风险</h4>
+                ${this.renderDetailList(detail.risks)}
+              </div>
+              <div class="detail-group">
+                <h4>测试关注</h4>
+                ${this.renderDetailList(detail.testFocus)}
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      renderDetailList(items) {
+        const list = Array.isArray(items) ? items.filter(Boolean) : [];
+        if (list.length === 0) return `<div class="empty">暂无内容</div>`;
+        return `<ul class="list-content">${list.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
+      },
+
+      renderLabeledList(label, items) {
+        const list = Array.isArray(items) ? items.filter(Boolean) : [];
+        if (list.length === 0) return "";
+        return `<div class="kv"><span>${escapeHtml(label)}</span><span>${escapeHtml(list.join(""))}</span></div>`;
+      },
+
+      renderDevelopmentTask(task) {
+        if (!task) {
+          return `
+            <div class="field-block">
+              <div class="field-header"><h3>开发任/ 已确subTask</h3></div>
+              <div class="field-content empty">暂无内容</div>
+            </div>
+          `;
+        }
+
+        const subtasks = this.getConfirmedSubtasks(task);
+        const currentSubtask = subtasks.find((item) => item.id === task.harness?.currentSubtaskId);
+        const changes = Array.isArray(task.proposedChanges) ? task.proposedChanges : [];
+        return `
+          <div class="field-block">
+            <div class="field-header"><h3>开发任/ 已确subTask</h3></div>
+            <div class="detail-section">
+              <div class="detail-group">
+                <h4>任务状</h4>
+                <div class="kv"><span>任务</span><strong>${escapeHtml(task.id || "未记")}</strong></div>
+                <div class="kv"><span>类型</span><span>${escapeHtml(task.type || "")}</span></div>
+                <div class="kv"><span>状</span><span>${escapeHtml(task.status || "")}</span></div>
+                <div class="kv"><span>消息</span><span>${escapeHtml(task.message || "")}</span></div>
+                ${task.harness?.currentSubtaskId ? `<div class="kv"><span>当前子任</span><span>${escapeHtml(task.harness.currentSubtaskId)}</span></div>` : ""}
+                ${task.detailAnalysis?.reportUrl ? `<div class="kv"><span>确认报告</span><span><a class="detail-link" href="${escapeHtml(task.detailAnalysis.reportUrl)}" target="_blank" rel="noopener">${escapeHtml(task.detailAnalysis.reportUrl)}</a></span></div>` : ""}
+                ${task.summary ? `<p>${escapeHtml(task.summary)}</p>` : ""}
+              </div>
+              <div class="detail-group">
+                <h4>已确subTask</h4>
+                ${this.renderSubtaskProgress(task, subtasks)}
+              </div>
+              <div class="detail-group">
+                <h4>文件变更草案</h4>
+                ${changes.length ? `<ul class="list-content">${changes.map((change) => `<li><strong>${escapeHtml(change.action || "")}</strong> ${escapeHtml(change.path || "")}${change.reason ? `{escapeHtml(change.reason)}` : ""}</li>`).join("")}</ul>` : `<div class="empty">暂无文件变更草案</div>`}
+              </div>
+              <div class="detail-group">
+                <h4>执行与检</h4>
+                ${this.renderExecutionInfo(task)}
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      getConfirmedSubtasks(task) {
+        const harnessSubtasks = task.harness?.subtasks;
+        if (Array.isArray(harnessSubtasks)) {
+          const codeDevelopItems = harnessSubtasks.filter((item) => item.unitType === "code-develop");
+          if (codeDevelopItems.length) return codeDevelopItems;
+        }
+        if (Array.isArray(task.candidateSubtasks) && task.candidateSubtasks.length) {
+          return task.candidateSubtasks;
+        }
+        return [];
+      },
+
+      renderSubtaskProgress(task, subtasks) {
+        const items = Array.isArray(subtasks) ? subtasks : [];
+        if (items.length === 0) return `<div class="empty">暂无已确subTask</div>`;
+        const currentId = task.harness?.currentSubtaskId || "";
+        return `
+          <div class="subtask-progress">
+            ${items.map((item, index) => {
+              const status = item.status || "pending";
+              const isCurrent = currentId && item.id === currentId;
+              const classes = [
+                "subtask-progress-item",
+                status === "done" ? "done" : "",
+                status === "blocked" ? "blocked" : "",
+                isCurrent ? "current" : ""
+              ].filter(Boolean).join(" ");
+              const canComplete = status !== "done" && status !== "blocked";
+              return `
+                <div class="${classes}">
+                  <div class="subtask-dot"></div>
+                  <div class="subtask-main">
+                    <div class="subtask-line">
+                      <strong>${escapeHtml(`${index + 1}. ${item.title || item.id || "未命名子任务"}`)}</strong>
+                      <span class="subtask-status">${escapeHtml(this.subtaskStatusLabel(status, isCurrent))}</span>
+                      ${canComplete ? `<span class="subtask-actions"><button type="button" data-action="complete-subtask" data-subtask-id="${escapeHtml(item.id || "")}">完成</button></span>` : ""}
+                    </div>
+                    ${canComplete ? `<div class="subtask-actions"><button type="button" data-action="complete-subtask" data-subtask-id="${escapeHtml(item.id || "")}">完成此子任务</button></div>` : ""}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      },
+
+      subtaskStatusLabel(status, isCurrent) {
+        if (status === "done") return "已完";
+        if (status === "in_progress") return "执行";
+        if (status === "blocked") return "阻塞";
+        if (status === "needs_fix") return "待修";
+        if (isCurrent) return "当前";
+        return "待执";
+      },
+
+      renderExecutionInfo(task) {
+        const lines = [];
+        if (task.executor?.promptPath) lines.push(`<div class="kv"><span>执行 prompt</span><span>${escapeHtml(task.executor.promptPath)}</span></div>`);
+        if (task.executor?.progressPath) lines.push(`<div class="kv"><span>执行进度</span><span>${escapeHtml(task.executor.progressPath)}</span></div>`);
+        if (task.executor?.logPath) lines.push(`<div class="kv"><span>执行日志</span><span>${escapeHtml(task.executor.logPath)}</span></div>`);
+        if (task.executor?.status) lines.push(`<div class="kv"><span>执行状</span><span>${escapeHtml(`${task.executor.status.status || ""} ${task.executor.status.message || ""}`.trim())}</span></div>`);
+        if (task.checker?.promptPath) lines.push(`<div class="kv"><span>检prompt</span><span>${escapeHtml(task.checker.promptPath)}</span></div>`);
+        if (task.checker?.progressPath) lines.push(`<div class="kv"><span>检查进</span><span>${escapeHtml(task.checker.progressPath)}</span></div>`);
+        if (task.checker?.logPath) lines.push(`<div class="kv"><span>检查日</span><span>${escapeHtml(task.checker.logPath)}</span></div>`);
+        if (task.checker?.status) lines.push(`<div class="kv"><span>检查状</span><span>${escapeHtml(`${task.checker.status.status || ""} ${task.checker.status.message || ""}`.trim())}</span></div>`);
+        return lines.length ? lines.join("") : `<div class="empty">暂无执行或检查信</div>`;
+      },
+
+      renderRightPanel() {
+        const feature = App.currentFeature();
+        const summary = document.getElementById("currentSummary");
+        if (!feature) {
+          summary.innerHTML = `<div class="notice">未选择模块</div>`;
+          return;
+        }
+
+        summary.innerHTML = `
+          <div class="kv"><span>模块</span><strong>${escapeHtml(feature.title)}</strong></div>
+          <div class="kv"><span>ID</span><span>${escapeHtml(feature.id)}</span></div>
+          <div class="kv"><span>状</span><span>${escapeHtml(STATUS_LABELS[feature.status] || feature.status)}</span></div>
+          <div class="kv"><span>进度</span><span>${escapeHtml(String(feature.progress))}%</span></div>
+          <div class="kv"><span>异常</span><span>${escapeHtml(String(feature.edgeCases.length))}</span></div>
+          <div class="kv"><span>验收</span><span>${escapeHtml(String(feature.acceptanceCriteria.length))}</span></div>
+          <div class="kv"><span>细分状态</span><span>${escapeHtml(feature.detailAnalysis?.reviewStatus || (feature.detailAnalysis ? "待确认" : "未生成"))}</span></div>
+          <div class="kv"><span>???</span><span>${escapeHtml(feature.developmentTask?.status || "???")}</span></div>
+        `;
+      },
+
+      renderModuleWorkflow() {
+        const feature = App.currentFeature();
+        const task = feature?.developmentTask;
+        const states = {
+          plan: {
+            done: Boolean(feature?.developmentPlan?.trim()),
+            text: feature?.developmentPlan?.trim() ? "???" : "???"
+          },
+          detail: {
+            done: Boolean(feature?.detailAnalysis),
+            text: feature?.detailAnalysis ? (feature.detailAnalysis.reviewStatus === "confirmed" ? "???" : "???") : "???"
+          },
+          confirm: {
+            done: Boolean(task?.candidateSubtasks?.length || task?.harness?.subtasks?.some((item) => item.unitType === "code-develop")),
+            text: task ? "???" : "???"
+          },
+          execute: {
+            done: ["checker_pending", "checker_running", "delivery-test", "done"].includes(task?.status),
+            text: task?.status ? task.status : "???"
+          },
+          check: {
+            done: task?.status === "done",
+            text: task?.status === "done" ? "???" : (task?.status === "delivery-test" ? "???" : "???")
+          }
+        };
+
+        Object.entries(states).forEach(([key, state]) => {
+          const row = document.querySelector(`[data-workflow-step='${key}']`);
+          const label = document.querySelector(`[data-step-state='${key}']`);
+          if (row) row.classList.toggle("done", state.done);
+          if (label) label.textContent = state.text;
+        });
+      },
+
+      renderPlanningSource() {
+        const textarea = document.getElementById("planningSourceText");
+        if (textarea && textarea.value !== DocStore.data.meta.planningSourceText) {
+          textarea.value = DocStore.data.meta.planningSourceText || "";
+        }
+      },
+
+      renderDevTaskPreview() {
+        const container = document.getElementById("devTaskPreview");
+        if (!container) return;
+        const feature = App.currentFeature();
+        const task = feature?.developmentTask;
+        if (!task) {
+          container.textContent = "尚未生成开发变更草案";
+          return;
+        }
+
+        const previewSubtasks = this.getConfirmedSubtasks(task);
+        const previewCurrentId = task.harness?.currentSubtaskId || "";
+        container.innerHTML = `
+          <div class="kv"><span></span><strong>${escapeHtml(task.featureTitle || feature.title || task.id || "δ¼")}</strong></div>
+          <div class="kv"><span>״̬</span><span>${escapeHtml(task.status || "waiting_confirm")}</span></div>
+          ${task.message ? `<div class="kv"><span>Ϣ</span><span>${escapeHtml(task.message.length > 48 ? `${task.message.slice(0, 48)}...` : task.message)}</span></div>` : ""}
+          ${previewSubtasks.length ? `
+            <div class="subtask-progress" style="margin-top:8px">
+              ${previewSubtasks.map((item, index) => {
+                const status = item.status || "pending";
+                const isCurrent = previewCurrentId && item.id === previewCurrentId;
+                const classes = [
+                  "subtask-progress-item",
+                  status === "done" ? "done" : "",
+                  status === "blocked" ? "blocked" : "",
+                  isCurrent ? "current" : ""
+                ].filter(Boolean).join(" ");
+                return `
+                  <div class="${classes}">
+                    <div class="subtask-dot"></div>
+                    <div class="subtask-main">
+                      <div class="subtask-line">
+                        <strong>${escapeHtml(`${index + 1}. ${item.title || item.id || "subTask"}`)}</strong>
+                        <span class="subtask-status">${escapeHtml(this.subtaskStatusLabel(status, isCurrent))}</span>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          ` : ""}
+        `;
+        return;
+
+      }
+    };
+
+    const Editor = {
+      bindFeatureEvents() {
+        document.querySelectorAll("[data-action='edit-field']").forEach((button) => {
+          button.addEventListener("click", () => this.editField(button.dataset.field));
+        });
+
+        const metaButton = document.querySelector("[data-action='edit-meta']");
+        if (metaButton) {
+          metaButton.addEventListener("click", () => this.editMeta());
+        }
+
+        const deleteButton = document.querySelector("[data-action='delete-feature']");
+        if (deleteButton) {
+          deleteButton.addEventListener("click", () => this.deleteFeature());
+        }
+
+        document.querySelectorAll("[data-action='use-recommended-answer']").forEach((button) => {
+          button.addEventListener("click", () => this.useRecommendedAnswer(button.dataset.questionId));
+        });
+        document.querySelectorAll("[data-action='save-confirm-answer']").forEach((button) => {
+          button.addEventListener("click", () => this.saveConfirmAnswer(button.dataset.questionId));
+        });
+        document.querySelectorAll("[data-action='complete-subtask']").forEach((button) => {
+          button.addEventListener("click", () => AIAssistant.completeSubtask(button.dataset.subtaskId));
+        });
+        document.querySelectorAll("[data-feature-tab]").forEach((button) => {
+          button.addEventListener("click", () => {
+            App.activeFeatureTab = button.dataset.featureTab || "basic";
+            Renderer.renderFeature();
+          });
+        });
+
+        this.compactCandidateSubtasks();
+      },
+
+      compactCandidateSubtasks() {
+        document.querySelectorAll(".detail-group").forEach((group) => {
+          const title = group.querySelector("h4");
+          if (!title || !title.textContent.includes("subTask")) return;
+          if (group.querySelector(".subtask-progress")) return;
+          const rows = [...group.querySelectorAll(".kv")].filter((row) => row.querySelector("strong"));
+          if (!rows.length) return;
+          const items = rows.map((row, index) => {
+            const strong = row.querySelector("strong");
+            return { index: index + 1, title: strong?.textContent?.trim() || `subTask ${index + 1}` };
+          });
+          group.innerHTML = `
+            <h4>${escapeHtml(title.textContent)}</h4>
+            <div class="subtask-progress">
+              ${items.map((item) => `
+                <div class="subtask-progress-item">
+                  <div class="subtask-dot"></div>
+                  <div class="subtask-main">
+                    <div class="subtask-line">
+                      <strong>${escapeHtml(`${item.index}. ${item.title}`)}</strong>
+                      <span class="subtask-status">候</span>
+                    </div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          `;
+        });
+      },
+
+      editField(fieldKey) {
+        const feature = App.currentFeature();
+        const def = FIELD_DEFS.find((item) => item.key === fieldKey);
+        const block = document.querySelector(`[data-field-block='${fieldKey}']`);
+        if (!feature || !def || !block) return;
+
+        const value = def.type === "list" ? (feature[fieldKey] || []).join("\n") : (feature[fieldKey] || "");
+        block.innerHTML = `
+          <div class="field-header">
+            <h3>${escapeHtml(def.label)}</h3>
+          </div>
+          <textarea data-editor-field="${fieldKey}">${escapeHtml(value)}</textarea>
+          <div class="edit-actions">
+            <button type="button" data-action="cancel-edit">取消</button>
+            <button type="button" class="primary" data-action="save-field">保存字段</button>
+          </div>
+        `;
+
+        block.querySelector("textarea").focus();
+        block.querySelector("[data-action='cancel-edit']").addEventListener("click", () => Renderer.renderFeature());
+        block.querySelector("[data-action='save-field']").addEventListener("click", () => {
+          const raw = block.querySelector("textarea").value.trim();
+          feature[fieldKey] = def.type === "list" ? splitLines(raw) : raw;
+          DocStore.save(`编辑字段 ${fieldKey}`);
+          Renderer.renderAll();
+        });
+      },
+
+      editMeta() {
+        const feature = App.currentFeature();
+        if (!feature) return;
+
+        const firstBlock = document.querySelector(".field-block");
+        firstBlock.innerHTML = `
+          <div class="field-header">
+            <h3>模块基础信息</h3>
+          </div>
+          <div class="meta-grid">
+            <label>标题<input data-meta-field="title" value="${escapeHtml(feature.title)}"></label>
+            <label>状              <select data-meta-field="status">
+                ${Object.entries(STATUS_LABELS).map(([value, label]) => `<option value="${value}"${feature.status === value ? " selected" : ""}>${label}</option>`).join("")}
+              </select>
+            </label>
+            <label>进度<input data-meta-field="progress" type="number" min="0" max="100" value="${escapeHtml(String(feature.progress))}"></label>
+            <label>负责input data-meta-field="owner" value="${escapeHtml(feature.owner)}"></label>
+            <label>优先input data-meta-field="priority" value="${escapeHtml(feature.priority)}"></label>
+          </div>
+          <div class="edit-actions">
+            <button type="button" data-action="cancel-edit">取消</button>
+            <button type="button" class="primary" data-action="save-meta">保存基础信息</button>
+          </div>
+        `;
+
+        firstBlock.querySelector("[data-action='cancel-edit']").addEventListener("click", () => Renderer.renderFeature());
+        firstBlock.querySelector("[data-action='save-meta']").addEventListener("click", () => {
+          feature.title = firstBlock.querySelector("[data-meta-field='title']").value.trim() || "未命名模";
+          feature.status = firstBlock.querySelector("[data-meta-field='status']").value;
+          feature.progress = clamp(Number(firstBlock.querySelector("[data-meta-field='progress']").value), 0, 100);
+          feature.owner = firstBlock.querySelector("[data-meta-field='owner']").value.trim();
+          feature.priority = firstBlock.querySelector("[data-meta-field='priority']").value.trim() || "P2";
+          DocStore.save("编辑模块基础信息");
+          Renderer.renderAll();
+        });
+      },
+
+      useRecommendedAnswer(questionId) {
+        const feature = App.currentFeature();
+        const question = this.findConfirmationQuestion(feature, questionId);
+        if (!question) return;
+        question.confirmedAnswer = question.recommended || "按推荐方案处";
+        DocStore.save("采用推荐确认");
+        Renderer.renderAll();
+        setDevPlanStatus(`已采用推荐方案：${question.id || questionId}`, "ok");
+      },
+
+      saveConfirmAnswer(questionId) {
+        const feature = App.currentFeature();
+        const question = this.findConfirmationQuestion(feature, questionId);
+        if (!question) return;
+        const textarea = document.querySelector(`[data-confirm-question='${cssEscape(questionId)}']`);
+        question.confirmedAnswer = textarea ? textarea.value.trim() : question.confirmedAnswer || "";
+        DocStore.save("保存确认");
+        Renderer.renderAll();
+        setDevPlanStatus(`确认点已保存{question.id || questionId}`, "ok");
+      },
+
+      findConfirmationQuestion(feature, questionId) {
+        const questions = feature?.detailAnalysis?.confirmationQuestions;
+        if (!Array.isArray(questions)) return null;
+        return questions.find((item) => String(item.id || "") === String(questionId || ""));
+      },
+
+      editProject() {
+        const meta = DocStore.data.meta;
+        const projectName = prompt("项目名称", meta.projectName || "");
+        if (projectName === null) return;
+
+        const docType = prompt("文档类型", meta.docType || "客户端开发文");
+        if (docType === null) return;
+
+        const version = prompt("版本", meta.version || "1.0.0");
+        if (version === null) return;
+
+        meta.projectName = projectName.trim() || "未命名项";
+        meta.docType = docType.trim() || "客户端开发文";
+        meta.version = version.trim() || "1.0.0";
+        DocStore.save("编辑项目设置");
+        Renderer.renderAll();
+      },
+
+      async copyCurrentModuleMarkdown() {
+        const feature = App.currentFeature();
+        if (!feature) {
+          setDevPlanStatus("请先选择一个功能模块", "error");
+          return;
+        }
+
+        const markdown = buildFeatureMarkdown(feature);
+        try {
+          await navigator.clipboard.writeText(markdown);
+          setDevPlanStatus("当前模块 Markdown 已复制到剪贴板", "ok");
+        } catch (error) {
+          console.error(error);
+          const textarea = document.createElement("textarea");
+          textarea.value = markdown;
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand("copy");
+          textarea.remove();
+          setDevPlanStatus("当前模块 Markdown 已复制到剪贴板", "ok");
+        }
+      },
+
+      deleteFeature() {
+        const feature = App.currentFeature();
+        if (!feature) return;
+
+        const message = `确定删除模块{feature.title}」？\n\n会同时清理绑定到该模块的评论、任务和测试用例。`;
+        if (!confirm(message)) return;
+
+        const deletedId = feature.id;
+        const currentIndex = DocStore.data.features.findIndex((item) => item.id === deletedId);
+        DocStore.data.features = DocStore.data.features.filter((item) => item.id !== deletedId);
+        DocStore.data.comments = DocStore.data.comments.filter((item) => item.targetId !== deletedId && item.featureId !== deletedId);
+        DocStore.data.tasks = DocStore.data.tasks.filter((item) => item.featureId !== deletedId);
+        DocStore.data.testCases = DocStore.data.testCases.filter((item) => item.featureId !== deletedId);
+        DocStore.data.features.forEach((item) => {
+          item.relatedTasks = (item.relatedTasks || []).filter((taskId) => DocStore.data.tasks.some((task) => task.id === taskId));
+          item.relatedTestCases = (item.relatedTestCases || []).filter((testId) => DocStore.data.testCases.some((testCase) => testCase.id === testId));
+        });
+
+        if (DocStore.data.features.length === 0) {
+          Editor.addFeature();
+          DocStore.data.features[0].title = "新功能模";
+          App.selectedFeatureId = DocStore.data.features[0].id;
+          DocStore.save(`删除模块 ${deletedId}`);
+          Renderer.renderAll();
+          return;
+        }
+
+        const nextIndex = Math.min(Math.max(currentIndex, 0), DocStore.data.features.length - 1);
+        App.selectedFeatureId = DocStore.data.features[nextIndex].id;
+        DocStore.save(`删除模块 ${deletedId}`);
+        Renderer.renderAll();
+      },
+
+      addFeature() {
+        const index = DocStore.data.features.length + 1;
+        const id = `feature_new_${String(index).padStart(3, "0")}`;
+        DocStore.data.features.push({
+          id,
+          title: `新功能模${index}`,
+          sourceDesignText: "",
+          clientSummary: "",
+          uiBehavior: "",
+          clientLogic: "",
+          dataRequirements: "",
+          protocolRequirements: "",
+          edgeCases: [],
+          acceptanceCriteria: [],
+          developmentPlan: "",
+          status: "not_started",
+          progress: 0,
+          owner: "",
+          priority: "P2",
+          priorityReason: "",
+          relatedTasks: [],
+          relatedTestCases: [],
+          detailAnalysis: null,
+          developmentTask: null
+        });
+        App.selectedFeatureId = id;
+        DocStore.save("新增模块");
+        Renderer.renderAll();
+      }
+    };
+
+    const Exporter = {
+      async html() {
+        const dataJson = JSON.stringify(DocStore.data, null, 2).replace(/<\/script/gi, "<\\/script");
+        const dataScript = `window.__CLIENT_DEV_DOC_EXPORT_DATA__ = ${dataJson};`;
+
+        let template = "";
+        try {
+          const response = await fetch(window.location.href, { cache: "no-store" });
+          if (response.ok) {
+            template = await response.text();
+          }
+        } catch (error) {
+          console.warn("读取 HTML 模板失败，使用当DOM 回退导出", error);
+        }
+
+        let html = template || `<!doctype html>\n${document.documentElement.outerHTML}`;
+        html = html.replace(/^\s*window\.__CLIENT_DEV_DOC_EXPORT_DATA__\s*=\s*(?:null|[\s\S]*?);\s*^\s*App\.init\(\);/m, `    ${dataScript}\n    App.init();`);
+        if (!html.includes(dataScript)) {
+          html = html.replace(/^(\s*)window\.__CLIENT_DEV_DOC_EXPORT_DATA__\s*=\s*null;/m, `$1${dataScript}`);
+        }
+        downloadFile("Client_Dev_Doc.html", html, "text/html;charset=utf-8");
+      },
+
+      markdown() {
+        const lines = [];
+        const meta = DocStore.data.meta;
+        lines.push(`# ${meta.projectName} ${meta.docType}`);
+        lines.push("");
+        lines.push(`版本{meta.version}`);
+        lines.push(`更新时间{meta.updatedAt}`);
+        lines.push("");
+
+        DocStore.data.features.forEach((feature) => {
+          lines.push(`## ${feature.title}`);
+          lines.push("");
+          lines.push(`- 模块 ID{feature.id}`);
+          lines.push(`- 状态：${STATUS_LABELS[feature.status] || feature.status}`);
+          lines.push(`- 优先级：${feature.priority}`);
+          lines.push(`- 负责人：${feature.owner || "未设"}`);
+          lines.push("");
+
+          FIELD_DEFS.forEach((field) => {
+            lines.push(`### ${field.label}`);
+            if (field.type === "list") {
+              const items = Array.isArray(feature[field.key]) ? feature[field.key] : [];
+              if (items.length === 0) {
+                lines.push("暂无内容");
+              } else {
+                items.forEach((item) => lines.push(`- ${item}`));
+              }
+            } else {
+              lines.push(feature[field.key] || "暂无内容");
+            }
+            lines.push("");
+          });
+        });
+
+        downloadFile("Client_Dev_Doc.md", lines.join("\n"), "text/markdown;charset=utf-8");
+      }
+    };
+
+    const AIAssistant = {
+      pollTimer: null,
+      elapsedTimer: null,
+      activeTask: null,
+
+      async splitPlanningDoc() {
+        const sourceText = document.getElementById("planningSourceText").value.trim();
+        if (!sourceText) {
+          setStatus("请先导入或粘贴策划原文", "error");
+          return;
+        }
+
+        DocStore.data.meta.planningSourceText = sourceText;
+        DocStore.save("保存策划原文");
+
+        const mergeMode = document.getElementById("aiMergeMode").value;
+        this.setLoading(true);
+        setStatus("正在提交 DeepSeek 拆分任务...");
+
+        try {
+          const response = await fetch("http://localhost:3000/ai/split-planning-doc", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              projectName: DocStore.data.meta.projectName,
+              planningText: sourceText,
+              existingFeatureIds: DocStore.data.features.map((feature) => feature.id)
+            })
+          });
+
+          const payload = await response.json();
+          if (!response.ok) {
+            throw new Error(payload.error || "DeepSeek 调用失败");
+          }
+
+          this.activeTask = {
+            id: payload.id,
+            mergeMode,
+            createdAt: payload.createdAt || new Date().toISOString()
+          };
+          localStorage.setItem(AI_TASK_KEY, JSON.stringify(this.activeTask));
+          this.startPolling(payload.id);
+        } catch (error) {
+          console.error(error);
+          setStatus(error.message || "AI 拆分失败", "error");
+          this.clearPendingTask();
+        }
+      },
+
+      async prioritizeFeatures() {
+        if (DocStore.data.features.length === 0) {
+          setStatus("没有可评估的功能模块", "error");
+          return;
+        }
+
+        const button = document.getElementById("btnAiPrioritize");
+        button.disabled = true;
+        button.textContent = "正在评估...";
+        setStatus("正在调用 DeepSeek 评估模块优先...");
+
+        try {
+          const response = await fetch("http://localhost:3000/ai/prioritize-features", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ features: DocStore.data.features })
+          });
+          const payload = await response.json();
+          if (!response.ok) {
+            throw new Error(payload.error || "AI优先级评估失败");
+          }
+
+          const byId = new Map(DocStore.data.features.map((feature) => [feature.id, feature]));
+          (payload.priorities || []).forEach((item) => {
+            const feature = byId.get(item.featureId);
+            if (!feature) return;
+            feature.priority = normalizePriority(item.priority);
+            feature.priorityReason = item.reason || "";
+          });
+          DocStore.save("AI评估优先");
+          Renderer.renderAll();
+          setStatus("优先级评估完成，左侧目录已按优先级排序", "ok");
+        } catch (error) {
+          console.error(error);
+          setStatus(error.message || "AI优先级评估失败", "error");
+        } finally {
+          button.disabled = false;
+          button.textContent = "AI评估优先";
+        }
+      },
+
+      async generateDetailAnalysis() {
+        const feature = App.currentFeature();
+        if (!feature) {
+          setDevPlanStatus("请先选择一个功能模块", "error");
+          return;
+        }
+        if (!feature.developmentPlan || !feature.developmentPlan.trim()) {
+          setDevPlanStatus("请先生成并校AI开发计划，再做细粒度分析", "error");
+          return;
+        }
+        this.setDevPlanLoading(true);
+        setDevPlanStatus("正在创建细粒度分析任...");
+        try {
+          const response = await fetch("http://localhost:3000/ai/detail-analysis", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ feature })
+          });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "细粒度分析任务创建失败");
+          this.activeTask = {
+            id: payload.id,
+            type: "detail_analysis",
+            featureId: feature.id,
+            createdAt: payload.createdAt || new Date().toISOString()
+          };
+          localStorage.setItem(AI_TASK_KEY, JSON.stringify(this.activeTask));
+          this.startPolling(payload.id);
+        } catch (error) {
+          console.error(error);
+          setDevPlanStatus(error.message || "细粒度分析失败", "error");
+          this.clearPendingTask();
+        }
+      },
+
+      async confirmCandidateSubtasks() {
+        const feature = App.currentFeature();
+        const detailAnalysis = feature?.detailAnalysis;
+        const candidateSubtasks = detailAnalysis?.candidateSubtasks || [];
+        if (!feature || candidateSubtasks.length === 0) {
+          setDevPlanStatus("当前模块没有可确认的候subTask", "error");
+          return;
+        }
+        const questionCount = detailAnalysis.confirmationQuestions?.length || 0;
+        const unresolvedQuestions = this.countUnresolvedConfirmationAnswers(detailAnalysis);
+        if (!confirm(`确认 ${candidateSubtasks.length} 个候subTask 写入 task-manager？\n\n待确认点数量{questionCount}。未填写的确认点已按推荐方案处理{unresolvedQuestions} 个。`)) return;
+        this.fillDefaultConfirmationAnswers(detailAnalysis);
+        try {
+          const response = await fetch("http://localhost:3000/dev/task-packages", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ feature, detailAnalysis, candidateSubtasks })
+          });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "写入 task-manager 失败");
+          feature.developmentTask = this.toFeatureDevelopmentTask(payload);
+          DocStore.save("确认候subTask");
+          Renderer.renderAll();
+          await DevQueue.refresh();
+          setDevPlanStatus("候subTask 已写task-manager，下一步可在队列中执行开发包", "ok");
+        } catch (error) {
+          console.error(error);
+          setDevPlanStatus(error.message || "写入 task-manager 失败", "error");
+        }
+      },
+
+      fillDefaultConfirmationAnswers(detailAnalysis) {
+        const questions = Array.isArray(detailAnalysis?.confirmationQuestions) ? detailAnalysis.confirmationQuestions : [];
+        let filled = 0;
+        questions.forEach((item) => {
+          if (!String(item.confirmedAnswer || "").trim()) {
+            item.confirmedAnswer = item.recommended || "按现有项目约定和最小可闭环方案处理";
+            filled += 1;
+          }
+        });
+        detailAnalysis.reviewStatus = "confirmed";
+        detailAnalysis.confirmedAt = new Date().toISOString();
+        return filled;
+      },
+
+      countUnresolvedConfirmationAnswers(detailAnalysis) {
+        const questions = Array.isArray(detailAnalysis?.confirmationQuestions) ? detailAnalysis.confirmationQuestions : [];
+        return questions.filter((item) => !String(item.confirmedAnswer || "").trim()).length;
+      },
+
+      async generateDevPlan() {
+        const feature = App.currentFeature();
+        if (!feature) {
+          setDevPlanStatus("请先选择一个功能模块", "error");
+          return;
+        }
+
+        this.setDevPlanLoading(true);
+        setDevPlanStatus("正在提交开发计划生成任...");
+
+        try {
+          const response = await fetch("http://localhost:3000/ai/generate-dev-plan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ feature })
+          });
+
+          const payload = await response.json();
+          if (!response.ok) {
+            throw new Error(payload.error || "开发计划任务创建失败");
+          }
+
+          this.activeTask = {
+            id: payload.id,
+            type: "generate_dev_plan",
+            featureId: feature.id,
+            createdAt: payload.createdAt || new Date().toISOString()
+          };
+          localStorage.setItem(AI_TASK_KEY, JSON.stringify(this.activeTask));
+          this.startPolling(payload.id);
+        } catch (error) {
+          console.error(error);
+          setDevPlanStatus(error.message || "开发计划生成失败", "error");
+          this.clearPendingTask();
+        }
+      },
+
+      async startDevelopment() {
+        const feature = App.currentFeature();
+        if (!feature) {
+          setDevPlanStatus("请先选择一个功能模块", "error");
+          return;
+        }
+        if (!feature.developmentPlan || !feature.developmentPlan.trim()) {
+          setDevPlanStatus("请先生成并校AI开发计划", "error");
+          return;
+        }
+        if (!confirm(`确定基于{feature.title}」的 AI开发计划生成代码变更草案？\n\n生成后仍需人工确认，才会写入项目文件。`)) {
+          return;
+        }
+
+        this.setDevelopmentLoading(true);
+        setDevPlanStatus("正在创建开发任...");
+
+        try {
+          const response = await fetch("http://localhost:3000/dev/tasks", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ feature })
+          });
+          const payload = await response.json();
+          if (!response.ok) {
+            throw new Error(payload.error || "开发任务创建失败");
+          }
+
+          this.activeTask = {
+            id: payload.id,
+            type: "development_task",
+            featureId: feature.id,
+            createdAt: payload.createdAt || new Date().toISOString()
+          };
+          localStorage.setItem(AI_TASK_KEY, JSON.stringify(this.activeTask));
+          this.startPolling(payload.id);
+        } catch (error) {
+          console.error(error);
+          setDevPlanStatus(error.message || "开发任务创建失败", "error");
+          this.clearPendingTask();
+        }
+      },
+
+      async startClaudeDevelopment() {
+        const feature = App.currentFeature();
+        if (!feature) {
+          setDevPlanStatus("请先选择一个功能模块", "error");
+          return;
+        }
+        if (!feature.developmentPlan || !feature.developmentPlan.trim()) {
+          setDevPlanStatus("请先生成并校AI开发计划", "error");
+          return;
+        }
+        if (!confirm(`确定为{feature.title}」打开 Claude 开发窗口？\n\nClaude 将在本地项目目录中工作，提示词会明确禁止 git commit。`)) return;
+
+        this.setClaudeLoading(true);
+        setDevPlanStatus("正在创建 Claude 开发任务并打开命令行窗...");
+        try {
+          const response = await fetch("http://localhost:3000/dev/claude-tasks", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ feature })
+          });
+          const payload = await response.json();
+          if (!response.ok) {
+            throw new Error(payload.error || "Claude 开发任务创建失败");
+          }
+          feature.developmentTask = {
+            id: payload.id,
+            status: payload.status,
+            message: payload.message,
+            summary: payload.result?.summary || "",
+            warnings: payload.result?.warnings || [],
+            proposedChanges: []
+          };
+          DocStore.save("创建 Claude 开发任");
+          Renderer.renderAll();
+          await DevQueue.refresh();
+          setDevPlanStatus("Claude 开发窗口已打开，可在队列中查看日志路径和状态", "ok");
+        } catch (error) {
+          console.error(error);
+          setDevPlanStatus(error.message || "Claude 开发任务创建失败", "error");
+        } finally {
+          this.setClaudeLoading(false);
+        }
+      },
+
+      async applyDevelopmentTask() {
+        const feature = App.currentFeature();
+        const taskId = feature?.developmentTask?.id;
+        if (!taskId) {
+          setDevPlanStatus("当前模块没有可应用的开发任务", "error");
+          return;
+        }
+        const count = feature.developmentTask.proposedChanges?.length || 0;
+        if (!confirm(`确定应用 ${count} 个文件变更到项目目录？\n\n应用前会校验文件 hash，若文件已被外部修改会拒绝覆盖。`)) {
+          return;
+        }
+
+        this.setApplyLoading(true);
+        setDevPlanStatus("正在应用开发任务变...");
+        try {
+          const response = await fetch(`http://localhost:3000/dev/tasks/${encodeURIComponent(taskId)}/apply`, {
+            method: "POST"
+          });
+          const payload = await response.json();
+          if (!response.ok) {
+            throw new Error(payload.error || payload.message || "应用变更失败");
+          }
+
+          feature.developmentTask.status = payload.status;
+          feature.developmentTask.appliedAt = payload.appliedAt;
+          feature.developmentTask.deliveredAt = payload.deliveredAt;
+          feature.developmentTask.message = payload.message;
+          DocStore.save("应用开发任务变");
+          Renderer.renderAll();
+          setDevPlanStatus(payload.message || "文件变更已应用", "ok");
+        } catch (error) {
+          console.error(error);
+          setDevPlanStatus(error.message || "应用变更失败", "error");
+        } finally {
+          this.setApplyLoading(false);
+        }
+      },
+
+      async acceptDevelopmentTask() {
+        const feature = App.currentFeature();
+        const taskId = feature?.developmentTask?.id;
+        if (!taskId) {
+          setDevPlanStatus("当前模块没有可验收的开发任务", "error");
+          return;
+        }
+        if (!confirm("确认当前模块交付验收通过，并关闭这个任务")) return;
+        try {
+          const response = await fetch(`http://localhost:3000/dev/tasks/${encodeURIComponent(taskId)}/accept-delivery`, { method: "POST" });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "验收通过失败");
+          feature.developmentTask.status = payload.status;
+          feature.developmentTask.acceptedAt = payload.acceptedAt;
+          feature.developmentTask.message = payload.message;
+          DocStore.save("交付验收通过");
+          Renderer.renderAll();
+          await DevQueue.refresh();
+          setDevPlanStatus(payload.message || "交付验收已通过", "ok");
+        } catch (error) {
+          console.error(error);
+          setDevPlanStatus(error.message || "验收通过失败", "error");
+        }
+      },
+
+      async rejectDevelopmentTask() {
+        const feature = App.currentFeature();
+        const taskId = feature?.developmentTask?.id;
+        if (!taskId) {
+          setDevPlanStatus("当前模块没有可退回的开发任务", "error");
+          return;
+        }
+        const reason = window.prompt("退回原/ 需要修复的问题", "");
+        if (reason === null) return;
+        try {
+          const response = await fetch(`http://localhost:3000/dev/tasks/${encodeURIComponent(taskId)}/reject-delivery`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ reason })
+          });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "退回修复失败");
+          feature.developmentTask.status = payload.status;
+          feature.developmentTask.rejectedAt = payload.rejectedAt;
+          feature.developmentTask.message = payload.message;
+          DocStore.save("交付退回修");
+          Renderer.renderAll();
+          await DevQueue.refresh();
+          setDevPlanStatus(payload.message || "已退回修复", "ok");
+        } catch (error) {
+          console.error(error);
+          setDevPlanStatus(error.message || "退回修复失败", "error");
+        }
+      },
+
+      async executeCurrentPackage() {
+        const feature = App.currentFeature();
+        const taskId = feature?.developmentTask?.id;
+        if (!taskId) {
+          setDevPlanStatus("当前模块没有已确认的开发包", "error");
+          return;
+        }
+        if (["package_running", "claude_running"].includes(feature.developmentTask.status)) {
+          if (!confirm("当前开发包状态显示为执行中。\n\n如果 Claude 窗口已经被关闭，可以重新打开当前开发包窗口继续执行。\n如果旧窗口仍在运行，请先手动关闭旧窗口，避免两个 Claude 同时改同一批文件。\n\n是否重新打开当前开发包 Claude 窗口")) {
+            setDevPlanStatus("开发包仍标记为执行中。请查看 Claude 窗口，或再次点击执行当前开发包重新打开", "ok");
+            return;
+          }
+          await this.reopenCurrentClaudeTask(feature, taskId);
+          return;
+        }
+        if (["checker_pending", "checker_running", "delivery-test", "done"].includes(feature.developmentTask.status)) {
+          setDevPlanStatus(`当前开发包已执行过，当前状态：${feature.developmentTask.status}。请按下一步启动检查或验收。`, "ok");
+          return;
+        }
+        if (!["ready_execute", "needs_fix"].includes(feature.developmentTask.status)) {
+          setDevPlanStatus(`当前状${feature.developmentTask.status || "未知"} 不能执行开发包。请先确认子任务，或刷新开发任务队列同步状态。`, "error");
+          return;
+        }
+        if (!confirm(`确认执行当前模块开发包{feature.title}？`)) return;
+        try {
+          const response = await fetch(`http://localhost:3000/dev/tasks/${encodeURIComponent(taskId)}/execute-package`, { method: "POST" });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "执行开发包失败");
+          feature.developmentTask = this.toFeatureDevelopmentTask(payload);
+          DocStore.save("执行当前开发包");
+          Renderer.renderAll();
+          await DevQueue.refresh();
+          setDevPlanStatus(payload.message || "开发包已启动", "ok");
+        } catch (error) {
+          console.error(error);
+          setDevPlanStatus(error.message || "执行开发包失败", "error");
+        }
+      },
+
+      async reopenCurrentClaudeTask(feature, taskId) {
+        setDevPlanStatus("正在重新打开当前开发包 Claude 窗口...");
+        try {
+          const response = await fetch(`http://localhost:3000/dev/tasks/${encodeURIComponent(taskId)}/open-claude`, {
+            method: "POST"
+          });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "重新打开 Claude 窗口失败");
+          feature.developmentTask = this.toFeatureDevelopmentTask(payload);
+          DocStore.save("重新打开当前开发包 Claude 窗口");
+          Renderer.renderAll();
+          await DevQueue.refresh();
+          setDevPlanStatus("当前开发包 Claude 窗口已重新打开", "ok");
+        } catch (error) {
+          console.error(error);
+          setDevPlanStatus(error.message || "重新打开 Claude 窗口失败", "error");
+        }
+      },
+
+      async runCurrentChecker() {
+        const feature = App.currentFeature();
+        const taskId = feature?.developmentTask?.id;
+        if (!taskId) {
+          setDevPlanStatus("当前模块没有开发任务", "error");
+          return;
+        }
+        if (feature.developmentTask.status !== "checker_pending") {
+          setDevPlanStatus("只有 checker_pending 状态可以启动检查", "error");
+          return;
+        }
+        if (!confirm(`确认启动当前模块独立检查：${feature.title}？`)) return;
+        try {
+          const response = await fetch(`http://localhost:3000/dev/tasks/${encodeURIComponent(taskId)}/run-checker`, { method: "POST" });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "启动检查失败");
+          feature.developmentTask = this.toFeatureDevelopmentTask(payload);
+          DocStore.save("启动当前模块检");
+          Renderer.renderAll();
+          await DevQueue.refresh();
+          setDevPlanStatus(payload.message || "checker 已启动", "ok");
+        } catch (error) {
+          console.error(error);
+          setDevPlanStatus(error.message || "启动检查失败", "error");
+        }
+      },
+
+      async completeCurrentSubtask() {
+        const feature = App.currentFeature();
+        const taskId = feature?.developmentTask?.id;
+        if (!taskId) {
+          setDevPlanStatus("当前模块没有开发任务", "error");
+          return;
+        }
+        const note = window.prompt("当前子任务完成说明（可留空）", "");
+        if (note === null) return;
+        try {
+          const response = await fetch(`http://localhost:3000/dev/tasks/${encodeURIComponent(taskId)}/complete-current-subtask`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ note })
+          });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "标记当前子任务完成失败");
+          feature.developmentTask = this.toFeatureDevelopmentTask(payload);
+          DocStore.save("完成当前子任");
+          Renderer.renderAll();
+          await DevQueue.refresh();
+          setDevPlanStatus(payload.message || "当前子任务已完成", "ok");
+        } catch (error) {
+          console.error(error);
+          setDevPlanStatus(error.message || "标记当前子任务完成失败", "error");
+        }
+      },
+
+      async completeSubtask(subtaskId) {
+        const feature = App.currentFeature();
+        const taskId = feature?.developmentTask?.id;
+        if (!taskId || !subtaskId) {
+          setDevPlanStatus("当前模块没有可完成的子任务", "error");
+          return;
+        }
+        const subtasks = Renderer.getConfirmedSubtasks(feature.developmentTask);
+        const subtask = subtasks.find((item) => item.id === subtaskId);
+        const label = subtask ? `${subtask.order || subtasks.indexOf(subtask) + 1}. ${subtask.title || subtask.id}` : subtaskId;
+        const note = window.prompt(`确认完成子任务：${label}\n完成说明（可留空）：`, "");
+        if (note === null) return;
+        try {
+          const response = await fetch(`http://localhost:3000/dev/tasks/${encodeURIComponent(taskId)}/subtasks/${encodeURIComponent(subtaskId)}/complete`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ note })
+          });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "标记子任务完成失败");
+          feature.developmentTask = this.toFeatureDevelopmentTask(payload);
+          DocStore.save("完成指定子任");
+          Renderer.renderAll();
+          await DevQueue.refresh();
+          setDevPlanStatus(payload.message || `已完成：${label}`, "ok");
+        } catch (error) {
+          console.error(error);
+          setDevPlanStatus(error.message || "标记子任务完成失败", "error");
+        }
+      },
+
+      restorePendingTask() {
+        const raw = localStorage.getItem(AI_TASK_KEY);
+        if (!raw) return;
+
+        try {
+          const task = JSON.parse(raw);
+          if (!task.id) return;
+          this.activeTask = task;
+          if (task.type === "generate_dev_plan") {
+            this.setDevPlanLoading(true);
+            setDevPlanStatus("检测到未完成的开发计划任务，正在恢复状...");
+          } else if (task.type === "development_task") {
+            this.setDevelopmentLoading(true);
+            setDevPlanStatus("检测到未完成的开发任务，正在恢复状...");
+          } else {
+            this.setLoading(true);
+            setStatus("检测到未完成的 DeepSeek 拆分任务，正在恢复状...");
+          }
+          this.startPolling(task.id);
+        } catch (error) {
+          console.error(error);
+          localStorage.removeItem(AI_TASK_KEY);
+        }
+      },
+
+      startPolling(taskId) {
+        this.stopTimers();
+        this.refreshTask(taskId);
+        this.pollTimer = window.setInterval(() => this.refreshTask(taskId), 2000);
+        this.elapsedTimer = window.setInterval(() => this.renderElapsedStatus(), 1000);
+      },
+
+      async refreshTask(taskId) {
+        try {
+          const endpoint = this.activeTask?.type === "development_task"
+            ? `http://localhost:3000/dev/tasks/${encodeURIComponent(taskId)}`
+            : `http://localhost:3000/ai/tasks/${encodeURIComponent(taskId)}`;
+          const response = await fetch(endpoint);
+          const task = await response.json();
+          if (!response.ok) {
+            throw new Error(task.error || "查询 AI 任务失败");
+          }
+
+          this.activeTask = {
+            ...(this.activeTask || {}),
+            id: task.id,
+            type: this.activeTask?.type || task.type,
+            status: task.status,
+            stage: task.stage,
+            message: task.message,
+            elapsedMs: task.elapsedMs,
+            model: task.model,
+            createdAt: task.createdAt
+          };
+          localStorage.setItem(AI_TASK_KEY, JSON.stringify(this.activeTask));
+          this.renderTaskStatus(task);
+
+          if (task.status === "done") {
+            if (this.activeTask?.type === "generate_dev_plan") {
+              this.applyDevPlanResult(task);
+            } else if (this.activeTask?.type === "detail_analysis") {
+              this.applyDetailAnalysisResult(task);
+            } else if (this.activeTask?.type === "development_task") {
+              this.applyDevelopmentTaskResult(task);
+            } else {
+              this.applyTaskResult(task);
+            }
+          } else if (task.status === "waiting_confirm" && this.activeTask?.type === "development_task") {
+            this.applyDevelopmentTaskResult(task);
+          } else if (task.status === "failed") {
+            throw new Error(task.error || "AI 拆分失败");
+          }
+        } catch (error) {
+          console.error(error);
+          if (this.activeTask?.type === "generate_dev_plan") {
+            setDevPlanStatus(error.message || "开发计划任务状态查询失败", "error");
+          } else {
+            setStatus(error.message || "AI 任务状态查询失败", "error");
+          }
+          this.clearPendingTask();
+        }
+      },
+
+      applyTaskResult(task) {
+        const payload = task.result || {};
+        const features = this.normalizeAiFeatures(payload.features || []);
+        if (features.length === 0) {
+          setStatus("AI 任务完成，但没有返回可用模块", "error");
+          this.clearPendingTask();
+          return;
+        }
+
+        const mergeMode = this.activeTask?.mergeMode || "append";
+        if (mergeMode === "replace") {
+          DocStore.data.features = features;
+        } else {
+          DocStore.data.features.push(...features);
+        }
+
+        DocStore.data.aiLogs.push({
+          id: randomId("ailog"),
+          action: "split_planning_doc",
+          provider: payload.provider || task.provider || "deepseek",
+          model: payload.model || task.model || "deepseek",
+          taskId: task.id,
+          createdAt: new Date().toISOString(),
+          featureIds: features.map((feature) => feature.id)
+        });
+
+        App.selectedFeatureId = features[0].id;
+        DocStore.save("DeepSeek 拆分策划文档");
+        Renderer.renderAll();
+        setStatus(`拆分完成，已生成 ${features.length} 个功能模块。`, "ok");
+        this.clearPendingTask();
+      },
+
+      applyDevPlanResult(task) {
+        const targetId = this.activeTask?.featureId;
+        const feature = DocStore.data.features.find((item) => item.id === targetId) || App.currentFeature();
+        if (!feature) {
+          setDevPlanStatus("开发计划已生成，但未找到目标模块", "error");
+          this.clearPendingTask();
+          return;
+        }
+
+        feature.developmentPlan = task.result?.developmentPlan || "";
+        DocStore.data.aiLogs.push({
+          id: randomId("ailog"),
+          action: "generate_dev_plan",
+          provider: task.result?.provider || task.provider || "deepseek",
+          model: task.result?.model || task.model || "deepseek",
+          taskId: task.id,
+          createdAt: new Date().toISOString(),
+          featureIds: [feature.id],
+          candidateFiles: task.result?.candidateFiles || []
+        });
+
+        App.selectedFeatureId = feature.id;
+        DocStore.save("DeepSeek 生成开发计");
+        Renderer.renderAll();
+        setDevPlanStatus("开发计划已生成并写入当前模块", "ok");
+        this.clearPendingTask();
+      },
+
+      applyDetailAnalysisResult(task) {
+        const targetId = this.activeTask?.featureId || task.featureId;
+        const feature = DocStore.data.features.find((item) => item.id === targetId) || App.currentFeature();
+        if (!feature) {
+          setDevPlanStatus("细粒度分析已完成，但未找到目标模块", "error");
+          this.clearPendingTask();
+          return;
+        }
+        feature.detailAnalysis = task.result || null;
+        DocStore.data.aiLogs.push({
+          id: randomId("ailog"),
+          action: "detail_analysis",
+          provider: task.result?.provider || task.provider || "deepseek",
+          model: task.result?.model || task.model || "deepseek",
+          taskId: task.id,
+          createdAt: new Date().toISOString(),
+          featureIds: [feature.id],
+          reportUrl: task.result?.reportUrl || ""
+        });
+        App.selectedFeatureId = feature.id;
+        DocStore.save("细粒度分");
+        Renderer.renderAll();
+        DevQueue.refresh();
+        const reportText = task.result?.reportUrl ? ` 报告{task.result.reportUrl}` : "";
+        setDevPlanStatus(`细粒度分析完成，候subTask ${task.result?.candidateSubtasks?.length || 0} 个{reportText}`, "ok");
+        this.clearPendingTask();
+      },
+
+      applyDevelopmentTaskResult(task) {
+        const targetId = this.activeTask?.featureId || task.featureId;
+        const feature = DocStore.data.features.find((item) => item.id === targetId) || App.currentFeature();
+        if (!feature) {
+          setDevPlanStatus("开发变更草案已生成，但未找到目标模块", "error");
+          this.clearPendingTask();
+          return;
+        }
+
+        const changes = task.result?.proposedChanges || [];
+        feature.developmentTask = {
+          id: task.id,
+          status: task.status,
+          message: task.message,
+          appliedAt: task.appliedAt,
+          deliveredAt: task.deliveredAt,
+          acceptedAt: task.acceptedAt,
+          rejectedAt: task.rejectedAt,
+          summary: task.result?.summary || "",
+          warnings: task.result?.warnings || [],
+          proposedChanges: changes.map((change) => ({
+            path: change.path,
+            action: change.action,
+            reason: change.reason,
+            originalHash: change.originalHash,
+            exists: change.exists,
+            status: change.status
+          }))
+        };
+
+        DocStore.data.aiLogs.push({
+          id: randomId("ailog"),
+          action: "development_task",
+          provider: task.result?.provider || task.provider || "deepseek",
+          model: task.result?.model || task.model || "deepseek",
+          taskId: task.id,
+          createdAt: new Date().toISOString(),
+          featureIds: [feature.id],
+          changedFiles: changes.map((change) => change.path)
+        });
+
+        App.selectedFeatureId = feature.id;
+        DocStore.save("生成开发变更草");
+        Renderer.renderAll();
+        DevQueue.refresh();
+        setDevPlanStatus(`已生${changes.length} 个文件变更草案，等待确认应用。`, "ok");
+        this.clearPendingTask();
+      },
+
+      toFeatureDevelopmentTask(task) {
+        const changes = task.result?.proposedChanges || [];
+        return {
+          id: task.id,
+          type: task.type,
+          featureTitle: task.featureTitle,
+          status: task.status,
+          message: task.message,
+          appliedAt: task.appliedAt,
+          deliveredAt: task.deliveredAt,
+          acceptedAt: task.acceptedAt,
+          rejectedAt: task.rejectedAt,
+          summary: task.result?.summary || "",
+          warnings: task.result?.warnings || [],
+          detailAnalysis: task.result?.detailAnalysis || null,
+          candidateSubtasks: task.result?.candidateSubtasks || [],
+          developmentPlan: task.result?.developmentPlan || "",
+          harness: task.harness || null,
+          executor: task.executor || null,
+          checker: task.checker || null,
+          proposedChanges: changes.map((change) => ({
+            path: change.path,
+            action: change.action,
+            reason: change.reason,
+            originalHash: change.originalHash,
+            exists: change.exists,
+            status: change.status
+          }))
+        };
+      },
+
+      renderTaskStatus(task) {
+        const seconds = Math.floor((task.elapsedMs || 0) / 1000);
+        const modelText = task.model ? `模型{task.model}，` : "";
+        const message = `${task.message || "DeepSeek 处理"} ${modelText}已等${seconds} 秒。`;
+        if (this.activeTask?.type === "generate_dev_plan" || this.activeTask?.type === "development_task" || this.activeTask?.type === "detail_analysis") {
+          setDevPlanStatus(message);
+        } else {
+          setStatus(message);
+        }
+      },
+
+      renderElapsedStatus() {
+        if (!this.activeTask || !this.activeTask.createdAt) return;
+        const start = Date.parse(this.activeTask.createdAt);
+        if (!Number.isFinite(start)) return;
+        const seconds = Math.floor((Date.now() - start) / 1000);
+        const message = this.activeTask.message || "DeepSeek 处理";
+        const modelText = this.activeTask.model ? `模型{this.activeTask.model}，` : "";
+        if (this.activeTask.type === "generate_dev_plan" || this.activeTask.type === "development_task" || this.activeTask.type === "detail_analysis") {
+          setDevPlanStatus(`${message} ${modelText}已等${seconds} 秒。`);
+        } else {
+          setStatus(`${message} ${modelText}已等${seconds} 秒。`);
+        }
+      },
+
+      clearPendingTask() {
+        this.stopTimers();
+        this.activeTask = null;
+        localStorage.removeItem(AI_TASK_KEY);
+        this.setLoading(false);
+        this.setDevPlanLoading(false);
+        this.setDevelopmentLoading(false);
+      },
+
+      stopTimers() {
+        if (this.pollTimer) {
+          window.clearInterval(this.pollTimer);
+          this.pollTimer = null;
+        }
+        if (this.elapsedTimer) {
+          window.clearInterval(this.elapsedTimer);
+          this.elapsedTimer = null;
+        }
+      },
+
+      setLoading(isLoading) {
+        const button = document.getElementById("btnAiSplitPlanning");
+        if (!button) return;
+        button.disabled = isLoading;
+        button.textContent = isLoading ? "DeepSeek 正在拆分..." : "DeepSeek 拆分并填充模";
+      },
+
+      setDevPlanLoading(isLoading) {
+        const button = document.getElementById("btnGenerateDevPlan");
+        if (!button) return;
+        button.disabled = isLoading;
+        button.textContent = isLoading ? "正在生成..." : "生成开发计";
+      },
+
+      setDevelopmentLoading(isLoading) {
+        const button = document.getElementById("btnStartDevelopment");
+        if (!button) return;
+        button.disabled = isLoading;
+        button.textContent = isLoading ? "正在开..." : "开始开";
+      },
+
+      setApplyLoading(isLoading) {
+        const button = document.getElementById("btnApplyDevTask");
+        if (!button) return;
+        button.disabled = isLoading;
+        button.textContent = isLoading ? "正在应用..." : "应用变更";
+      },
+
+      setClaudeLoading(isLoading) {
+        const button = document.getElementById("btnStartClaudeDevelopment");
+        if (!button) return;
+        button.disabled = isLoading;
+        button.textContent = isLoading ? "正在打开..." : "Claude开";
+      },
+
+      normalizeAiFeatures(features) {
+        const usedIds = new Set(DocStore.data.features.map((feature) => feature.id));
+        return features.map((feature, index) => {
+          let id = slugId(feature.id || feature.title || `feature_ai_${index + 1}`);
+          while (usedIds.has(id)) {
+            id = `${id}_${String(Math.floor(Math.random() * 1000)).padStart(3, "0")}`;
+          }
+          usedIds.add(id);
+
+          return {
+            id,
+            title: String(feature.title || `AI拆分模块 ${index + 1}`),
+            sourceDesignText: String(feature.sourceDesignText || ""),
+            clientSummary: String(feature.clientSummary || ""),
+            uiBehavior: String(feature.uiBehavior || ""),
+            clientLogic: String(feature.clientLogic || ""),
+            dataRequirements: String(feature.dataRequirements || ""),
+            protocolRequirements: String(feature.protocolRequirements || ""),
+            edgeCases: toStringList(feature.edgeCases),
+            acceptanceCriteria: toStringList(feature.acceptanceCriteria),
+            developmentPlan: String(feature.developmentPlan || ""),
+            status: feature.status || "in_design",
+            progress: clamp(Number(feature.progress || 0), 0, 100),
+            owner: feature.owner || "",
+            priority: feature.priority || "P2",
+            relatedTasks: [],
+            relatedTestCases: []
+          };
+        });
+      }
+    };
+
+    const DevQueue = {
+      tasks: [],
+      selectedTaskId: "",
+
+      async refresh() {
+        setDevQueueStatus("正在刷新开发任务队...");
+        try {
+          const response = await fetch("http://localhost:3000/dev/tasks");
+          const payload = await response.json();
+          if (!response.ok) {
+            throw new Error(payload.error || "刷新开发任务队列失败");
+          }
+          this.tasks = Array.isArray(payload.tasks) ? payload.tasks : [];
+          if (!this.tasks.some((task) => task.id === this.selectedTaskId)) {
+            this.selectedTaskId = this.tasks[0]?.id || "";
+          }
+          this.render();
+          setDevQueueStatus(`已加${this.tasks.length} 个开发任务。`, "ok");
+        } catch (error) {
+          console.error(error);
+          setDevQueueStatus(error.message || "刷新开发任务队列失败", "error");
+        }
+      },
+
+      render() {
+        const container = document.getElementById("devTaskQueue");
+        if (!container) return;
+        container.innerHTML = "";
+
+        if (this.tasks.length === 0) {
+          container.innerHTML = `<div class="notice">暂无开发任务。点击当前模块的“开始开发”可创建任务</div>`;
+          return;
+        }
+
+        this.tasks.forEach((task) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `queue-item${task.id === this.selectedTaskId ? " active" : ""}`;
+          button.innerHTML = `
+            <strong>${escapeHtml(task.featureTitle || task.featureId || task.id)}</strong>
+            <small>${escapeHtml(task.executor?.status?.status || task.status)} / ${escapeHtml(task.stage || "")}</small>
+            <small>${escapeHtml(task.message || "")}</small>
+            ${task.executor?.status?.message ? `<small>${escapeHtml(task.executor.status.message)}</small>` : ""}
+            ${task.executor?.logTail ? `<small>日志{escapeHtml(task.executor.logPath || "")}</small>` : ""}
+          `;
+          button.addEventListener("click", () => {
+            this.selectedTaskId = task.id;
+            this.render();
+            this.syncSelectedTaskToCurrentFeature(task);
+          });
+          container.appendChild(button);
+        });
+      },
+
+      syncSelectedTaskToCurrentFeature(task) {
+        if (!task) return;
+        const feature = DocStore.data.features.find((item) => item.id === task.featureId);
+        if (feature) {
+          App.selectedFeatureId = feature.id;
+          feature.developmentTask = AIAssistant.toFeatureDevelopmentTask(task);
+          DocStore.save("同步开发任务队列选中");
+          Renderer.renderAll();
+        }
+      },
+
+      async applySelected() {
+        const task = this.tasks.find((item) => item.id === this.selectedTaskId);
+        if (!task) {
+          setDevQueueStatus("请先选择一个开发任务", "error");
+          return;
+        }
+        if (task.status !== "waiting_confirm") {
+          setDevQueueStatus("只有 waiting_confirm 状态的任务可以应用", "error");
+          return;
+        }
+        const count = task.result?.proposedChanges?.length || 0;
+        if (!confirm(`确定应用选中任务${count} 个文件变更？`)) return;
+
+        setDevQueueStatus("正在应用选中开发任...");
+        try {
+          const response = await fetch(`http://localhost:3000/dev/tasks/${encodeURIComponent(task.id)}/apply`, {
+            method: "POST"
+          });
+          const payload = await response.json();
+          if (!response.ok) {
+            throw new Error(payload.error || payload.message || "应用选中任务失败");
+          }
+          setDevQueueStatus(payload.message || "选中任务已应用", "ok");
+          await this.refresh();
+          const feature = DocStore.data.features.find((item) => item.id === payload.featureId);
+          if (feature?.developmentTask?.id === payload.id) {
+            feature.developmentTask.status = payload.status;
+            feature.developmentTask.appliedAt = payload.appliedAt;
+            feature.developmentTask.deliveredAt = payload.deliveredAt;
+            feature.developmentTask.message = payload.message;
+            DocStore.save("应用队列开发任");
+            Renderer.renderAll();
+          }
+        } catch (error) {
+          console.error(error);
+          setDevQueueStatus(error.message || "应用选中任务失败", "error");
+        }
+      },
+
+      async acceptSelected() {
+        const task = this.tasks.find((item) => item.id === this.selectedTaskId);
+        if (!task) {
+          setDevQueueStatus("请先选择一个开发任务", "error");
+          return;
+        }
+        if (task.status !== "delivery-test") {
+          setDevQueueStatus("只有 delivery-test 状态的任务可以验收", "error");
+          return;
+        }
+        if (!confirm(`确认{task.featureTitle || task.id}」交付验收通过？`)) return;
+        try {
+          const response = await fetch(`http://localhost:3000/dev/tasks/${encodeURIComponent(task.id)}/accept-delivery`, { method: "POST" });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "验收通过失败");
+          setDevQueueStatus(payload.message || "选中任务已验收通过", "ok");
+          await this.refresh();
+          this.syncSelectedTaskToCurrentFeature(payload);
+        } catch (error) {
+          console.error(error);
+          setDevQueueStatus(error.message || "验收通过失败", "error");
+        }
+      },
+
+      async rejectSelected() {
+        const task = this.tasks.find((item) => item.id === this.selectedTaskId);
+        if (!task) {
+          setDevQueueStatus("请先选择一个开发任务", "error");
+          return;
+        }
+        if (task.status !== "delivery-test") {
+          setDevQueueStatus("只有 delivery-test 状态的任务可以退回", "error");
+          return;
+        }
+        const reason = window.prompt("退回原/ 需要修复的问题", "");
+        if (reason === null) return;
+        try {
+          const response = await fetch(`http://localhost:3000/dev/tasks/${encodeURIComponent(task.id)}/reject-delivery`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ reason })
+          });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "退回修复失败");
+          setDevQueueStatus(payload.message || "选中任务已退回修复", "ok");
+          await this.refresh();
+          this.syncSelectedTaskToCurrentFeature(payload);
+        } catch (error) {
+          console.error(error);
+          setDevQueueStatus(error.message || "退回修复失败", "error");
+        }
+      },
+
+      async executeSelectedPackage() {
+        const task = this.tasks.find((item) => item.id === this.selectedTaskId);
+        if (!task) {
+          setDevQueueStatus("请先选择一个开发任务", "error");
+          return;
+        }
+        if (!["ready_execute", "needs_fix"].includes(task.status)) {
+          setDevQueueStatus("只有 ready_execute needs_fix 状态的任务包可以执行", "error");
+          return;
+        }
+        if (!confirm(`确认执行开发包{task.featureTitle || task.id}？`)) return;
+        try {
+          const response = await fetch(`http://localhost:3000/dev/tasks/${encodeURIComponent(task.id)}/execute-package`, { method: "POST" });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "执行开发包失败");
+          setDevQueueStatus(payload.message || "开发包已启动", "ok");
+          await this.refresh();
+          this.syncSelectedTaskToCurrentFeature(payload);
+        } catch (error) {
+          console.error(error);
+          setDevQueueStatus(error.message || "执行开发包失败", "error");
+        }
+      },
+
+      async runSelectedChecker() {
+        const task = this.tasks.find((item) => item.id === this.selectedTaskId);
+        if (!task) {
+          setDevQueueStatus("请先选择一个开发任务", "error");
+          return;
+        }
+        if (task.status !== "checker_pending") {
+          setDevQueueStatus("只有 checker_pending 状态的任务可以启动 checker", "error");
+          return;
+        }
+        if (!confirm(`确认启动独立 checker{task.featureTitle || task.id}？`)) return;
+        try {
+          const response = await fetch(`http://localhost:3000/dev/tasks/${encodeURIComponent(task.id)}/run-checker`, { method: "POST" });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "启动 checker 失败");
+          setDevQueueStatus(payload.message || "checker 已启动", "ok");
+          await this.refresh();
+          this.syncSelectedTaskToCurrentFeature(payload);
+        } catch (error) {
+          console.error(error);
+          setDevQueueStatus(error.message || "启动 checker 失败", "error");
+        }
+      },
+
+      async openClaudeSelected() {
+        const task = this.tasks.find((item) => item.id === this.selectedTaskId);
+        if (!task) {
+          setDevQueueStatus("请先选择一个开发任务", "error");
+          return;
+        }
+        if (!confirm(`确定为选中任务打开 Claude 开发窗口？\n\n任务{task.featureTitle || task.id}`)) return;
+
+        setDevQueueStatus("正在打开 Claude 开发窗...");
+        try {
+          const response = await fetch(`http://localhost:3000/dev/tasks/${encodeURIComponent(task.id)}/open-claude`, {
+            method: "POST"
+          });
+          const payload = await response.json();
+          if (!response.ok) {
+            throw new Error(payload.error || "打开 Claude 开发窗口失败");
+          }
+          setDevQueueStatus("Claude 开发窗口已打开", "ok");
+          await this.refresh();
+        } catch (error) {
+          console.error(error);
+          setDevQueueStatus(error.message || "打开 Claude 开发窗口失败", "error");
+        }
+      }
+    };
+
+    const App = {
+      selectedFeatureId: "",
+      activeFeatureTab: "basic",
+
+      init() {
+        DocStore.load();
+        this.selectedFeatureId = DocStore.data.features[0]?.id || "";
+        this.bindGlobalEvents();
+        Renderer.renderAll();
+        AIAssistant.setLoading(false);
+        AIAssistant.setDevPlanLoading(false);
+        AIAssistant.setDevelopmentLoading(false);
+        AIAssistant.setApplyLoading(false);
+        AIAssistant.setClaudeLoading(false);
+        AIAssistant.restorePendingTask();
+        DevQueue.refresh();
+      },
+
+      currentFeature() {
+        return DocStore.data.features.find((feature) => feature.id === this.selectedFeatureId) || DocStore.data.features[0];
+      },
+
+      bindGlobalEvents() {
+        document.getElementById("btnAddFeature").addEventListener("click", () => Editor.addFeature());
+        document.getElementById("btnAiPrioritize").addEventListener("click", () => AIAssistant.prioritizeFeatures());
+        document.getElementById("btnEditProject").addEventListener("click", () => Editor.editProject());
+        document.getElementById("btnGenerateDevPlan").addEventListener("click", () => AIAssistant.generateDevPlan());
+        document.getElementById("btnDetailAnalysis").addEventListener("click", () => AIAssistant.generateDetailAnalysis());
+        document.getElementById("btnConfirmSubtasks").addEventListener("click", () => AIAssistant.confirmCandidateSubtasks());
+        document.getElementById("btnCopyModuleMarkdown").addEventListener("click", () => Editor.copyCurrentModuleMarkdown());
+        document.getElementById("btnStartDevelopment").addEventListener("click", () => AIAssistant.startDevelopment());
+        document.getElementById("btnStartClaudeDevelopment").addEventListener("click", () => AIAssistant.startClaudeDevelopment());
+        document.getElementById("btnApplyDevTask").addEventListener("click", () => AIAssistant.applyDevelopmentTask());
+        document.getElementById("btnExecuteCurrentPackage").addEventListener("click", () => AIAssistant.executeCurrentPackage());
+        document.getElementById("btnCompleteCurrentSubtask").addEventListener("click", () => AIAssistant.completeCurrentSubtask());
+        document.getElementById("btnRunCurrentChecker").addEventListener("click", () => AIAssistant.runCurrentChecker());
+        document.getElementById("btnAcceptDevTask").addEventListener("click", () => AIAssistant.acceptDevelopmentTask());
+        document.getElementById("btnRejectDevTask").addEventListener("click", () => AIAssistant.rejectDevelopmentTask());
+        document.getElementById("btnRefreshDevQueue").addEventListener("click", () => DevQueue.refresh());
+        document.getElementById("btnApplySelectedDevTask").addEventListener("click", () => DevQueue.applySelected());
+        document.getElementById("btnOpenClaudeSelectedTask").addEventListener("click", () => DevQueue.openClaudeSelected());
+        document.getElementById("btnExecuteSelectedPackage").addEventListener("click", () => DevQueue.executeSelectedPackage());
+        document.getElementById("btnRunSelectedChecker").addEventListener("click", () => DevQueue.runSelectedChecker());
+        document.getElementById("btnAcceptSelectedDevTask").addEventListener("click", () => DevQueue.acceptSelected());
+        document.getElementById("btnRejectSelectedDevTask").addEventListener("click", () => DevQueue.rejectSelected());
+        document.getElementById("btnSave").addEventListener("click", () => {
+          DocStore.save("手动保存");
+          Renderer.renderAll();
+        });
+        document.getElementById("btnExportHtml").addEventListener("click", () => Exporter.html());
+        document.getElementById("btnExportJson").addEventListener("click", () => DocStore.exportJson());
+        document.getElementById("btnImportJson").addEventListener("click", () => document.getElementById("jsonFileInput").click());
+        document.getElementById("btnMergeRunbookHtml").addEventListener("click", () => document.getElementById("runbookHtmlInput").click());
+        document.getElementById("btnCleanupWrongMerge").addEventListener("click", () => DocStore.cleanupWrongVoidspaceMerge());
+        document.getElementById("btnImportPlanning").addEventListener("click", () => document.getElementById("planningFileInput").click());
+        document.getElementById("jsonFileInput").addEventListener("change", (event) => {
+          const file = event.target.files[0];
+          if (file) {
+            if (event.target.dataset.mode === "merge") {
+              DocStore.mergeJson(file);
+            } else {
+              DocStore.importJson(file);
+            }
+          }
+          event.target.dataset.mode = "";
+          event.target.value = "";
+        });
+        document.getElementById("planningFileInput").addEventListener("change", (event) => {
+          const file = event.target.files[0];
+          if (file) DocStore.importPlanningDoc(file);
+          event.target.value = "";
+        });
+        document.getElementById("runbookHtmlInput").addEventListener("change", (event) => {
+          const file = event.target.files[0];
+          if (file) DocStore.mergeRunbookHtml(file);
+          event.target.value = "";
+        });
+        document.getElementById("planningSourceText").addEventListener("input", (event) => {
+          DocStore.data.meta.planningSourceText = event.target.value;
+          DocStore.save();
+        });
+        document.getElementById("btnClearPlanning").addEventListener("click", () => {
+          DocStore.data.meta.planningSourceText = "";
+          DocStore.save("清空策划原文");
+          Renderer.renderPlanningSource();
+          setStatus("策划原文已清空");
+        });
+        document.getElementById("btnAiSplitPlanning").addEventListener("click", () => AIAssistant.splitPlanningDoc());
+        document.getElementById("btnExportMarkdown").addEventListener("click", () => Exporter.markdown());
+        document.getElementById("btnReset").addEventListener("click", () => {
+          if (!confirm("确定要重置为示例数据？当localStorage 数据会被覆盖")) return;
+          DocStore.data = cloneData(defaultDocData);
+          App.selectedFeatureId = DocStore.data.features[0].id;
+          DocStore.save("重置示例");
+          Renderer.renderAll();
+        });
+        document.getElementById("featureSearch").addEventListener("input", () => Renderer.renderSidebar());
+      }
+    };
+
+    function splitLines(value) {
+      return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    }
+
+    function priorityRank(priority) {
+      const value = String(priority || "P2").toUpperCase();
+      return { P0: 0, P1: 1, P2: 2, P3: 3 }[value] ?? 9;
+    }
+
+    function compareFeaturePriority(a, b) {
+      const byPriority = priorityRank(a.priority) - priorityRank(b.priority);
+      if (byPriority !== 0) return byPriority;
+      return String(a.title || "").localeCompare(String(b.title || ""), "zh-CN");
+    }
+
+    function normalizePriority(value) {
+      const priority = String(value || "P2").toUpperCase();
+      return ["P0", "P1", "P2", "P3"].includes(priority) ? priority : "P2";
+    }
+
+    function buildFeatureMarkdown(feature) {
+      const lines = [];
+      lines.push(`# ${feature.title}`);
+      lines.push("");
+      lines.push(`- 模块 ID{feature.id}`);
+      lines.push(`- 状态：${STATUS_LABELS[feature.status] || feature.status}`);
+      lines.push(`- 优先级：${feature.priority || "P2"}`);
+      if (feature.priorityReason) lines.push(`- 优先级原因：${feature.priorityReason}`);
+      lines.push(`- 负责人：${feature.owner || "未设"}`);
+      lines.push("");
+
+      FIELD_DEFS.forEach((field) => {
+        lines.push(`## ${field.label}`);
+        const value = feature[field.key];
+        if (field.type === "list") {
+          const items = Array.isArray(value) ? value : [];
+          if (items.length === 0) {
+            lines.push("暂无内容");
+          } else {
+            items.forEach((item) => lines.push(`- ${item}`));
+          }
+        } else {
+          lines.push(value || "暂无内容");
+        }
+        lines.push("");
+      });
+
+      lines.push("## AI 开发工具的执行要求");
+      lines.push("- 请基于以上模块内容进行实现或细化开发方案");
+      lines.push("- 遵循项目既有代码风格和目录结构");
+      lines.push("- 不要执行 git commit / git push / git reset --hard / git checkout --");
+      lines.push("- 如遇协议、配置或资源不明确，请列为待确认问题");
+      lines.push("- 输出修改文件列表、实现摘要、风险点和验证建议");
+      return lines.join("\n");
+    }
+
+    function mergeFeatureData(target, incoming) {
+      ["sourceDesignText", "clientSummary", "uiBehavior", "clientLogic", "dataRequirements", "protocolRequirements", "developmentPlan"].forEach((key) => {
+        target[key] = mergeTextField(target[key], incoming[key]);
+      });
+      target.edgeCases = mergeArrayField(target.edgeCases, incoming.edgeCases);
+      target.acceptanceCriteria = mergeArrayField(target.acceptanceCriteria, incoming.acceptanceCriteria);
+      target.owner = target.owner || incoming.owner || "";
+      target.priority = target.priority || incoming.priority || "P2";
+      target.status = target.status === "not_started" ? (incoming.status || target.status) : target.status;
+      target.relatedTasks = mergeArrayField(target.relatedTasks, incoming.relatedTasks);
+      target.relatedTestCases = mergeArrayField(target.relatedTestCases, incoming.relatedTestCases);
+      target.developmentTask = target.developmentTask || incoming.developmentTask || null;
+    }
+
+    function mergeTextField(current, incoming) {
+      const oldText = String(current || "").trim();
+      const newText = String(incoming || "").trim();
+      if (!oldText) return newText;
+      if (!newText || oldText.includes(newText)) return oldText;
+      return `${oldText}\n\n---\n融合内容：\n${newText}`;
+    }
+
+    function mergeArrayField(current, incoming) {
+      const result = [];
+      [...(Array.isArray(current) ? current : []), ...(Array.isArray(incoming) ? incoming : [])].forEach((item) => {
+        const value = String(item || "").trim();
+        if (value && !result.includes(value)) result.push(value);
+      });
+      return result;
+    }
+
+    function mergeRecordsById(current, incoming) {
+      const result = Array.isArray(current) ? [...current] : [];
+      const ids = new Set(result.map((item) => item.id).filter(Boolean));
+      (Array.isArray(incoming) ? incoming : []).forEach((item) => {
+        if (!item.id || !ids.has(item.id)) {
+          result.push(item);
+          if (item.id) ids.add(item.id);
+        }
+      });
+      return result;
+    }
+
+    function normalizeFeatureTitle(value) {
+      return String(value || "").replace(/^M\d+\s*/, "").trim().toLowerCase();
+    }
+
+    function toStringList(value) {
+      if (Array.isArray(value)) {
+        return value.map((item) => String(item).trim()).filter(Boolean);
+      }
+      if (typeof value === "string") {
+        return splitLines(value);
+      }
+      return [];
+    }
+
+    function cloneData(value) {
+      if (typeof structuredClone === "function") {
+        return structuredClone(value);
+      }
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    function clamp(value, min, max) {
+      if (!Number.isFinite(value)) return min;
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function cssEscape(value) {
+      if (window.CSS && typeof window.CSS.escape === "function") {
+        return window.CSS.escape(String(value || ""));
+      }
+      return String(value || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    function slugId(value) {
+      const base = String(value)
+        .trim()
+        .toLowerCase()
+        .replace(/[^\w\u4e00-\u9fa5]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 48);
+      return base ? `feature_${base}`.replace(/^feature_feature_/, "feature_") : randomId("feature_ai");
+    }
+
+    function randomId(prefix) {
+      if (crypto.randomUUID) {
+        return `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
+      }
+      return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    }
+
+    function setStatus(message, type) {
+      const status = document.getElementById("aiStatus");
+      if (!status) return;
+      status.textContent = message;
+      status.className = `status-text${type ? ` ${type}` : ""}`;
+    }
+
+    function setDevPlanStatus(message, type) {
+      const status = document.getElementById("devPlanStatus");
+      if (!status) return;
+      status.textContent = message;
+      status.className = `status-text${type ? ` ${type}` : ""}`;
+    }
+
+    function setDevQueueStatus(message, type) {
+      const status = document.getElementById("devQueueStatus");
+      if (!status) return;
+      status.textContent = message;
+      status.className = `status-text${type ? ` ${type}` : ""}`;
+    }
+
+    function downloadFile(filename, content, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    window.__CLIENT_DEV_DOC_EXPORT_DATA__ = null;
+    App.init();
+  </script>
+</body>
+</html>

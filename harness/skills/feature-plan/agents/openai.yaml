@@ -1,0 +1,3 @@
+display_name: Feature Plan
+short_description: Turn requirement docs into readable feature implementation review reports.
+default_prompt: Parse this requirement into requirement points, feature points, feature blocks, and a readable HTML review report.

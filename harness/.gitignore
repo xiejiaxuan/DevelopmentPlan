@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+*.egg-info/
+dist/
+build/
+output/
+task-plan/output/
+task-plan/input/
+skills/task-plan/output/

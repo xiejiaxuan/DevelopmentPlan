@@ -1,0 +1,95 @@
+name: login
+description: |
+  完整登录流程 — UILoginView → UISelectRoleView → UIFieldView
+  
+  游戏 UI 层级位于 UIRoot/UICanvas 下。
+  YAML 中使用竖版名称（UIFieldView），框架自动查 HorizontalUI.lua 转为横屏名称（UIFieldViewHorizontal）。
+  所有自定义 UIButton 均通过反射调用 onClick 属性触发点击。
+timeout: 180
+
+steps:
+  - id: enter_play_mode
+    action: play
+    description: 进入 Unity Play 模式
+    timeout: 10
+
+  - id: wait_play_mode_ready
+    action: wait_for_play_mode
+    description: 等待 Play 模式初始化完成
+    timeout: 20
+
+  - id: wait_login_screen
+    action: wait_for_ui
+    description: 等待登录界面（UILoginView/BtnLogin）出现
+    params:
+      query: UILoginView/BtnLogin
+    timeout: 60
+
+  - id: click_login
+    action: execute_code
+    description: 点击登录按钮（自定义 UIButton，通过反射触发 onClick）
+    params:
+      code: |
+        var go = GameObject.Find("UILoginView/BtnLogin");
+        if (go == null) return "NOT_FOUND";
+        var btn = go.GetComponent("UIButton");
+        if (btn == null) return "NO_UIBUTTON";
+        var prop = btn.GetType().GetProperty("onClick");
+        if (prop == null) return "NO_ONCLICK";
+        var onClick = prop.GetValue(btn);
+        if (onClick == null) return "ONCLICK_NULL";
+        var inv = onClick.GetType().GetMethod("Invoke");
+        if (inv == null) return "NO_INVOKE";
+        inv.Invoke(onClick, null);
+        return "OK";
+    timeout: 10
+
+  - id: wait_select_role
+    action: wait_for_ui
+    description: 等待角色选择界面（UISelectRoleView/BtnEnterGame）出现
+    params:
+      query: UISelectRoleView/BtnEnterGame
+    timeout: 90
+
+  - id: click_enter_game
+    action: execute_code
+    description: 点击进入游戏按钮（UISelectRoleView/BtnEnterGame）
+    params:
+      code: |
+        var go = GameObject.Find("UISelectRoleView/BtnEnterGame");
+        if (go == null) return "NOT_FOUND";
+        var btn = go.GetComponent("UIButton");
+        if (btn == null) return "NO_UIBUTTON";
+        var prop = btn.GetType().GetProperty("onClick");
+        if (prop == null) return "NO_ONCLICK";
+        var onClick = prop.GetValue(btn);
+        if (onClick == null) return "ONCLICK_NULL";
+        var inv = onClick.GetType().GetMethod("Invoke");
+        if (inv == null) return "NO_INVOKE";
+        inv.Invoke(onClick, null);
+        return "OK";
+    timeout: 10
+
+  - id: wait_uifieldview_created
+    action: wait_for_ui
+    description: 等待 UIFieldView 被创建（竖版名称，框架自动查表转为横屏名称）
+    params:
+      query: MainWindow/UIFieldView
+    timeout: 90
+
+  - id: verify_uifieldview_active
+    action: execute_code
+    description: 验证 UIFieldView（横屏为 UIFieldViewHorizontal）已激活且关键子节点存在
+    params:
+      code: |
+        var go = GameObject.Find("MainWindow/UIFieldViewHorizontal");
+        if (go == null) return "FAIL:UIFieldViewHorizontal not found";
+        if (!go.activeInHierarchy) return "FAIL:UIFieldViewHorizontal not active";
+        var leftTop = go.transform.Find("LeftTop");
+        var midButtons = go.transform.Find("MidButtonsPos");
+        if (leftTop == null) return "FAIL:LeftTop missing";
+        if (midButtons == null) return "FAIL:MidButtonsPos missing";
+        return string.Format("OK:UIFieldViewHorizontal active, LeftTop={0}, MidButtonsPos={1}",
+            leftTop.gameObject.activeSelf, midButtons.gameObject.activeSelf);
+    timeout: 10
+    on_fail: continue

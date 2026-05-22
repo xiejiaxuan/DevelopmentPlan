@@ -1,0 +1,43 @@
+{
+  "port": 3000,
+  "docxParseTimeoutMs": 180000,
+  "harness": {
+    "enabled": true,
+    "root": "harness",
+    "pythonCommand": "python",
+    "dataDir": "data\\ny-harness",
+    "outputDir": "data\\ny-harness-output"
+  },
+  "projectContext": {
+    "projectRoot": "C:\\NuoYaIdle_dev\\Client",
+    "memoryDbSkill": "C:\\NuoYaIdle_dev\\Client\\AI\\skills\\memoryDB",
+    "luaCodingSkill": "C:\\NuoYaIdle_dev\\Client\\AI\\skills\\lua-coding",
+    "maxCandidateFiles": 18,
+    "maxCharsPerFile": 9000,
+    "maxTotalFileChars": 70000
+  },
+  "developmentExecutor": {
+    "claudeCommand": "claude",
+    "promptMode": "print",
+    "workDir": "C:\\NuoYaIdle_dev\\Client",
+    "runDir": "dev-runs",
+    "openWindow": true
+  },
+  "defaultProvider": "deepseek",
+  "providers": {
+    "deepseek": {
+      "apiKey": "sk-your-deepseek-api-key",
+      "baseUrl": "https://api.deepseek.com",
+      "model": "deepseek-v4-pro",
+      "temperature": 0.2,
+      "maxTokens": 12000
+    },
+    "openai_compatible_example": {
+      "apiKey": "",
+      "baseUrl": "https://api.example.com",
+      "model": "example-model",
+      "temperature": 0.2,
+      "maxTokens": 12000
+    }
+  }
+}

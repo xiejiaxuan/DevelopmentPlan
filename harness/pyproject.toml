@@ -1,0 +1,49 @@
+[project]
+name = "ny-harness"
+version = "0.1.0"
+description = "Test Harness"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=1.0",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+]
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["skills.*", "tools*"]
+
+[tool.pytest.ini_options]
+testpaths = [
+    "skills/feature-plan/tests",
+    "skills/planning-pipeline/tests",
+    "skills/requirement-map/tests",
+    "skills/task-executor/tests",
+    "skills/task-manager/tests",
+    "skills/test-lua/tests",
+    "skills/test-unity/tests",
+]
+pythonpath = [
+    "skills/task-manager/src",
+    "skills/task-executor/src",
+    "skills/feature-plan/src",
+    "skills/task-plan/src",
+    "skills/planning-pipeline/src",
+    "skills/requirement-map/src",
+    "skills/test-lua/src",
+    "skills/test-unity/src",
+    "tools",
+]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --import-mode=importlib"
